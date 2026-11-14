@@ -1,0 +1,26 @@
+{
+  "chapter": 19,
+  "topic": "Exam keywords",
+  "cards": [
+    { "id": "kw-001", "front": "'Least operational overhead' usually means?", "back": "Serverless or fully managed: Lambda, Fargate, DynamoDB, Aurora Serverless, S3.", "src": "Guide p.142" },
+    { "id": "kw-002", "front": "'Most cost-effective' usual answers?", "back": "Spot, Savings Plans, S3 lifecycle rules, gateway endpoints, right-sizing, serverless.", "src": "Guide p.150" },
+    { "id": "kw-003", "front": "'Without code changes' usual answers? Which one is a trap?", "back": "DAX, RDS Proxy, CloudFront. Trap: ElastiCache needs code changes.", "src": "Guide p.150" },
+    { "id": "kw-004", "front": "'Real time' streaming: Data Streams or Firehose?", "back": "Kinesis Data Streams. Firehose is near real time.", "src": "Guide p.150" },
+    { "id": "kw-005", "front": "EventBridge vs SNS?", "back": "EventBridge: rich filtering, SaaS sources, schedules, archive/replay. SNS: simple high-throughput pub/sub, SMS/email/mobile push.", "tags": ["vs"], "src": "Guide p.144" },
+    { "id": "kw-006", "front": "SCP vs permission boundary?", "back": "SCP: limit whole accounts or OUs. Permission boundary: limit one user or role.", "tags": ["vs"], "src": "Guide p.145" },
+    { "id": "kw-007", "front": "Local Zones vs Wavelength vs Outposts?", "back": "Local Zones: AWS infra in a big city, single-digit ms for that city. Wavelength: inside 5G telecom networks. Outposts: AWS racks in your data center.", "tags": ["vs"], "src": "Guide p.147" },
+    { "id": "kw-008", "front": "Test web/mobile apps on real phones and browsers in the cloud?", "back": "AWS Device Farm.", "src": "Guide p.146" },
+    { "id": "kw-009", "front": "Lambda vs Batch vs Fargate for a job?", "back": "Lambda: event-driven, under 15 min. Batch: long batch jobs, Spot, any runtime. Fargate: long-running containers and services.", "tags": ["vs"], "src": "Guide p.145" },
+    { "id": "kw-010", "front": "Glacier Instant vs Flexible vs Deep Archive in one line?", "back": "Instant: ms, ~once a quarter. Flexible: minutes to hours. Deep Archive: 12–48 h, cheapest.", "tags": ["vs", "numbers"], "src": "Guide p.145" },
+    { "id": "kw-011", "front": "Snowball vs DataSync?", "back": "Snowball: huge one-off transfer, poor bandwidth. DataSync: online, repeated transfers.", "tags": ["vs"], "src": "Guide p.145" },
+    { "id": "kw-012", "front": "Pilot light vs warm standby?", "back": "Pilot light: only core DB runs, cheaper. Warm standby: scaled-down full stack runs, faster recovery.", "tags": ["vs"], "src": "Guide p.145" },
+    { "id": "kw-013", "front": "S3 Standard-IA vs One Zone-IA?", "back": "Standard-IA: survives AZ loss. One Zone-IA: re-creatable data, cheaper.", "tags": ["vs"], "src": "Guide p.145" },
+    { "id": "kw-014", "front": "SAA-C03 exam format?", "back": "65 questions (50 scored, 15 unscored), 130 minutes, pass 720/1000, compensatory scoring, no guessing penalty.", "tags": ["numbers"], "src": "Guide p.3" },
+    { "id": "kw-015", "front": "SAA-C03 domain weights?", "back": "Secure 30%, Resilient 26%, High-performing 24%, Cost-optimized 20%.", "tags": ["numbers"], "src": "Guide p.3" },
+    { "id": "kw-016", "front": "Exam retake wait and cost?", "back": "150 USD; retake after 14 days. Result usually within 5 days.", "tags": ["numbers"], "src": "Guide p.150" },
+    { "id": "kw-017", "front": "Best first step when reading a scenario question?", "back": "Read the last sentence first: it holds the real requirement (cheapest, least ops, most available, most secure).", "src": "Guide p.150" },
+    { "id": "kw-018", "front": "SSM Change Manager and Incident Manager status?", "back": "Maintenance mode, closed to new customers since Nov 2025.", "tags": ["changed"], "src": "Guide p.148" },
+    { "id": "kw-019", "front": "'Highly available' vs 'disaster recovery across Regions' usual answers?", "back": "HA: Multi-AZ, ASG across AZs, Route 53 health checks. Cross-Region DR: Aurora Global DB, DynamoDB Global Tables, S3 CRR.", "tags": ["vs"], "src": "Guide p.150" },
+    { "id": "kw-020", "front": "Shared file system: EFS or FSx for Windows?", "back": "EFS for Linux/NFS clients; FSx for Windows for SMB/Windows clients.", "tags": ["vs"], "src": "Guide p.145" }
+  ]
+}

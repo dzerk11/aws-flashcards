@@ -1,0 +1,26 @@
+{
+  "chapter": 3,
+  "topic": "ELB & ASG",
+  "cards": [
+    { "id": "ha-001", "front": "Vertical vs horizontal scaling?", "back": "Vertical: bigger instance (scale up/down), common for RDS and ElastiCache, hardware limit. Horizontal: more instances (scale out/in) = elasticity.", "tags": ["vs"], "src": "Guide p.27" },
+    { "id": "ha-002", "front": "ALB: OSI layer, protocols, and what can it route on?", "back": "Layer 7: HTTP, HTTPS, WebSocket, HTTP/2. Routes by path, hostname, query string, headers, source IP.", "src": "Guide p.28" },
+    { "id": "ha-003", "front": "ALB target types?", "back": "EC2 instances, ECS tasks, Lambda functions, private IP addresses.", "src": "Guide p.28" },
+    { "id": "ha-004", "front": "Does an ALB have a static IP?", "back": "No, only a fixed DNS name. For static IP + HTTP routing: NLB in front of ALB, or Global Accelerator.", "src": "Guide p.28–29" },
+    { "id": "ha-005", "front": "ALB built-in user authentication options?", "back": "Cognito User Pools or any OIDC provider (Google, Okta). It can also return fixed responses or redirects without a target.", "src": "Guide p.28" },
+    { "id": "ha-006", "front": "NLB: layer, protocols, IPs, and targets?", "back": "Layer 4: TCP, UDP, TLS. Millions of req/s, very low latency. One static IP per AZ (Elastic IPs allowed). Targets: EC2, private IPs, an ALB.", "src": "Guide p.28" },
+    { "id": "ha-007", "front": "Gateway Load Balancer: layer, protocol and port, purpose?", "back": "Layer 3, GENEVE on port 6081. Sends traffic through third-party appliances (firewalls, IDS, deep packet inspection).", "tags": ["numbers"], "src": "Guide p.29" },
+    { "id": "ha-008", "front": "Behind an ALB, how does the app get the client's real IP?", "back": "X-Forwarded-For header (X-Forwarded-Port, X-Forwarded-Proto for port and protocol).", "src": "Guide p.29" },
+    { "id": "ha-009", "front": "Standard security group pattern for LB + instances?", "back": "LB SG allows 80/443 from anywhere; instance SG allows traffic only from the LB's security group.", "src": "Guide p.29" },
+    { "id": "ha-010", "front": "Sticky session cookie names on ALB?", "back": "Application-based: custom cookie or AWSALBAPP. Duration-based: AWSALB. Better design: store sessions in ElastiCache/DynamoDB.", "src": "Guide p.29" },
+    { "id": "ha-011", "front": "Cross-zone load balancing defaults and inter-AZ charges: ALB vs NLB/GWLB vs CLB?", "back": "ALB: on by default, no charge. NLB/GWLB: off by default, charged if enabled. CLB: off, no charge.", "tags": ["vs"], "src": "Guide p.29–30" },
+    { "id": "ha-012", "front": "SNI: what does it allow, and which LB doesn't support it?", "back": "Several certificates/domains on one ALB, NLB or CloudFront. CLB supports only one certificate.", "src": "Guide p.30" },
+    { "id": "ha-013", "front": "Deregistration delay (connection draining): range and default?", "back": "1–3,600 seconds, default 300. 0 disables it.", "tags": ["numbers"], "src": "Guide p.30" },
+    { "id": "ha-014", "front": "ASG: what does it cost, and what defines its instances?", "back": "The ASG is free; you pay for instances. A launch template (launch configurations are deprecated).", "src": "Guide p.30–31" },
+    { "id": "ha-015", "front": "ASG scaling policies: target tracking, step, scheduled, predictive?", "back": "Target tracking: keep a metric at a value (CPU 40%). Simple/step: CloudWatch alarm adds/removes N. Scheduled: known times. Predictive: ML forecast of a recurring pattern.", "tags": ["vs"], "src": "Guide p.31" },
+    { "id": "ha-016", "front": "Good ASG scaling metrics?", "back": "Average CPU, RequestCountPerTarget (from ALB), network in/out, custom CloudWatch metrics.", "src": "Guide p.31" },
+    { "id": "ha-017", "front": "ASG default cooldown?", "back": "300 seconds. A pre-built AMI shortens start-up so you can use a shorter cooldown.", "tags": ["numbers"], "src": "Guide p.31" },
+    { "id": "ha-018", "front": "ASG default termination policy order?", "back": "1. Balance AZs. 2. Oldest launch template/config. 3. Closest to next billing hour.", "src": "Guide p.31" },
+    { "id": "ha-019", "front": "ASG warm pools vs instance refresh?", "back": "Warm pool: pre-initialised stopped instances for fast scale-out. Instance refresh: gradually replace all instances with a new launch template, keeping a min % healthy.", "tags": ["vs"], "src": "Guide p.31" },
+    { "id": "ha-020", "front": "ASG min 2 / desired 4 / max 10, one instance fails its health check. What happens?", "back": "ASG terminates it and launches a replacement to return to 4. Scaling policies move desired between 2 and 10.", "src": "Guide p.30" }
+  ]
+}

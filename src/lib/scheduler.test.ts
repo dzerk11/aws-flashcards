@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest'
+import type { Card, Progress } from '@/types'
+import {
+  AGAIN_DELAY, DAY, HOUR, MASTERED_STEP, answer, counts, emptyProgress, filterCards,
+  nextAhead, nextRandom, nextSrs, record, streak,
+} from './scheduler'
+
+const NOW = new Date(2026, 10, 14, 10, 0, 0).getTime()
+
+function card(id: string, extra: Partial<Card> = {}): Card {
+  return { id, topic: 'S3', chapter: 6, front: id, back: id, tags: [], ...extra }
+}
+
+describe('answer', () => {
+  it('new card known → step 1, due in 1 hour', () => {
+    const s = answer(undefined, true, NOW)
+    expect(s).toMatchObject({ step: 1, dueAt: NOW + HOUR, seen: 1, right: 1, wrong: 0 })
+  })
+
+  it('known again → 1 day, then 3 days, then stays mastered', () => {
+    let s = answer(undefined, true, NOW)
+    s = answer(s, true, NOW)
+    expect(s).toMatchObject({ step: 2, dueAt: NOW + DAY })
+    s = answer(s, true, NOW)
+    expect(s).toMatchObject({ step: MASTERED_STEP, dueAt: NOW + 3 * DAY })
+    s = answer(s, true, NOW)
+    expect(s).toMatchObject({ step: MASTERED_STEP, dueAt: NOW + 3 * DAY, right: 4 })
+  })
+
+  it("didn't know → step 0, due in 10 minutes", () => {
+    let s = answer(undefined, true, NOW)
+    s = answer(s, true, NOW)
+    s = answer(s, false, NOW)
+    expect(s).toMatchObject({ step: 0, dueAt: NOW + AGAIN_DELAY, wrong: 1, seen: 3 })
+    expect(AGAIN_DELAY).toBe(10 * 60_000)
+  })
+
+  it('random mode: known on a scheduled card only updates counts', () => {
+    const s0 = answer(undefined, true, NOW)
+    const s = answer(s0, true, NOW + 5000, 'random')
+    expect(s).toMatchObject({ step: 1, dueAt: NOW + HOUR, right: 2, seen: 2 })
+  })
+
+  it('random mode: known on a new card schedules it like SRS', () => {
+    expect(answer(undefined, true, NOW, 'random')).toMatchObject({ step: 1, dueAt: NOW + HOUR })
+  })
+
+  it('random mode: wrong resets the schedule to 10 minutes', () => {
+    let s = answer(undefined, true, NOW)
+    s = answer(s, true, NOW)
+    s = answer(s, false, NOW, 'random')
+    expect(s).toMatchObject({ step: 0, dueAt: NOW + AGAIN_DELAY })
+  })
+
+  it('does not mutate the previous state', () => {
+    const s0 = answer(undefined, true, NOW)
+    answer(s0, false, NOW)
+    expect(s0.step).toBe(1)
+  })
+})
+
+describe('nextSrs', () => {
+  const cards = [card('a'), card('b'), card('c')]
+
+  it('serves new cards in deck order when nothing is due', () => {
+    const r = nextSrs(cards, emptyProgress(), NOW)
+    expect(r.card?.id).toBe('a')
+  })
+
+  it('serves due cards before new ones, most overdue first', () => {
+    const p: Progress = emptyProgress()
+    p.cards.c = answer(undefined, false, NOW - 20 * 60_000) // due 10 min ago
+    p.cards.b = answer(undefined, false, NOW - 15 * 60_000) // due 5 min ago
+    expect(nextSrs(cards, p, NOW).card?.id).toBe('c')
+  })
+
+  it('skips the card just shown when another is available', () => {
+    const p = emptyProgress()
+    p.cards.a = answer(undefined, false, NOW - 20 * 60_000)
+    expect(nextSrs(cards, p, NOW, 'a').card?.id).toBe('b')
+    expect(nextSrs([cards[0]], p, NOW, 'a').card?.id).toBe('a')
+  })
+
+  it('returns the next due time when nothing is due and nothing is new', () => {
+    let p = emptyProgress()
+    p = record(p, 'a', false, NOW, 'srs')
+    p = record(p, 'b', true, NOW, 'srs')
+    p = record(p, 'c', true, NOW, 'srs')
+    const r = nextSrs(cards, p, NOW + 1000)
+    expect(r.card).toBeNull()
+    if (!r.card) expect(r.nextDueAt).toBe(NOW + AGAIN_DELAY)
+    expect(nextSrs(cards, p, NOW + AGAIN_DELAY).card?.id).toBe('a')
+  })
+})
+
+describe('nextRandom / nextAhead', () => {
+  const cards = ['a', 'b', 'c', 'd'].map((id) => card(id))
+
+  it('never returns a recent card while others are left', () => {
+    for (let i = 0; i < 50; i++) {
+      const c = nextRandom(cards, ['a', 'b', 'c'])
+      expect(c?.id).toBe('d')
+    }
+  })
+
+  it('falls back to anything but the last card when all are recent', () => {
+    for (let i = 0; i < 50; i++) {
+      expect(nextRandom(cards, ['a', 'b', 'c', 'd'])?.id).not.toBe('d')
+    }
+  })
+
+  it('handles empty and single-card decks', () => {
+    expect(nextRandom([], [])).toBeNull()
+    expect(nextRandom([cards[0]], ['a'])?.id).toBe('a')
+  })
+
+  it('study ahead only picks studied cards that are not due', () => {
+    let p = emptyProgress()
+    p = record(p, 'b', true, NOW, 'srs')
+    expect(nextAhead(cards, p, NOW + 1, [])?.id).toBe('b')
+  })
+})
+
+describe('filters, counts, streak', () => {
+  it('filters by topic, numbers and weak', () => {
+    const cards = [card('a', { tags: ['numbers'] }), card('b', { topic: 'VPC' }), card('c')]
+    let p = emptyProgress()
+    p = record(p, 'c', false, NOW, 'srs')
+    expect(filterCards(cards, p, { topics: ['VPC'], numbersOnly: false, weakOnly: false }).map((c) => c.id)).toEqual(['b'])
+    expect(filterCards(cards, p, { topics: [], numbersOnly: true, weakOnly: false }).map((c) => c.id)).toEqual(['a'])
+    expect(filterCards(cards, p, { topics: [], numbersOnly: false, weakOnly: true }).map((c) => c.id)).toEqual(['c'])
+  })
+
+  it('counts due / new / learning / mastered', () => {
+    const cards = ['a', 'b', 'c'].map((id) => card(id))
+    const p = emptyProgress()
+    p.cards.a = { step: 3, dueAt: NOW + DAY, seen: 3, right: 3, wrong: 0, lastAt: NOW }
+    p.cards.b = { step: 0, dueAt: NOW - 1, seen: 1, right: 0, wrong: 1, lastAt: NOW }
+    expect(counts(cards, p, NOW)).toEqual({ total: 3, due: 1, fresh: 1, learning: 1, mastered: 1 })
+  })
+
+  it('records daily stats and computes the streak', () => {
+    let p = emptyProgress()
+    p = record(p, 'a', true, NOW - 2 * DAY, 'srs')
+    p = record(p, 'a', true, NOW - DAY, 'srs')
+    expect(streak(p, NOW)).toBe(2) // nothing today yet, streak runs to yesterday
+    p = record(p, 'a', false, NOW, 'srs')
+    expect(streak(p, NOW)).toBe(3)
+    expect(Object.values(p.days).reduce((n, d) => n + d.right + d.wrong, 0)).toBe(3)
+  })
+})

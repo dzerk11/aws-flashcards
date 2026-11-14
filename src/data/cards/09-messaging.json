@@ -1,0 +1,33 @@
+{
+  "chapter": 9,
+  "topic": "Messaging",
+  "cards": [
+    { "id": "msg-001", "front": "Keywords → service: decouple / fan-out / replay stream / load into S3 / AMQP-MQTT?", "back": "SQS / SNS / Kinesis Data Streams / Data Firehose / Amazon MQ.", "tags": ["vs"], "src": "Guide p.65" },
+    { "id": "msg-002", "front": "SQS message retention: default and max?", "back": "4 days default, up to 14 days.", "tags": ["numbers"], "src": "Guide p.65" },
+    { "id": "msg-003", "front": "SQS max message size, and for bigger payloads?", "back": "1 MiB (was 256 KB). Bigger: store in S3 and send a reference.", "tags": ["numbers", "changed"], "src": "Guide p.65" },
+    { "id": "msg-004", "front": "SQS Standard vs FIFO delivery guarantees?", "back": "Standard: at-least-once, best-effort order, unlimited throughput. FIFO: strict order per message group, dedup, exactly-once processing.", "tags": ["vs"], "src": "Guide p.65" },
+    { "id": "msg-005", "front": "SQS FIFO throughput: normal, batched, high-throughput mode?", "back": "300 msg/s, 3,000 with batching. High-throughput: up to 70,000 TPS per queue in the largest Regions.", "tags": ["numbers"], "src": "Guide p.65" },
+    { "id": "msg-006", "front": "Max messages per SQS receive call?", "back": "10. Then DeleteMessage after processing.", "tags": ["numbers"], "src": "Guide p.65" },
+    { "id": "msg-007", "front": "Scale EC2 SQS consumers on which metric?", "back": "ApproximateNumberOfMessages (queue length), via the ASG.", "src": "Guide p.66" },
+    { "id": "msg-008", "front": "SQS visibility timeout: default and max? What if it's too short?", "back": "30 s default; up to 12 h via ChangeMessageVisibility. Too short → message processed twice.", "tags": ["numbers"], "src": "Guide p.66" },
+    { "id": "msg-009", "front": "SQS long polling: max wait and why use it?", "back": "Up to 20 s (WaitTimeSeconds). Fewer API calls (cheaper) and lower latency than short polling.", "tags": ["numbers"], "src": "Guide p.66" },
+    { "id": "msg-010", "front": "SQS dead-letter queue: trigger, and FIFO rule?", "back": "After maxReceiveCount failed receives. Redrive moves messages back. A FIFO queue needs a FIFO DLQ.", "src": "Guide p.66" },
+    { "id": "msg-011", "front": "SQS delay queue range?", "back": "0 to 15 minutes.", "tags": ["numbers"], "src": "Guide p.66" },
+    { "id": "msg-012", "front": "SNS limits: subscriptions per topic, topics per account?", "back": "12.5 million subscriptions per topic; 100,000 topics per account.", "tags": ["numbers"], "src": "Guide p.67" },
+    { "id": "msg-013", "front": "SNS subscriber types?", "back": "SQS, Lambda, Firehose, email, SMS, mobile push, HTTP(S).", "src": "Guide p.67" },
+    { "id": "msg-014", "front": "SNS deliver only some messages to a subscriber?", "back": "Message filtering: a JSON filter policy per subscription.", "src": "Guide p.67" },
+    { "id": "msg-015", "front": "SNS message size?", "back": "256 KiB default. Since 2026 up to 1 MiB per topic, but >256 KiB only to SQS, Lambda, Firehose.", "tags": ["numbers", "changed"], "src": "Guide p.67" },
+    { "id": "msg-016", "front": "SNS + SQS fan-out: requirements and benefits?", "back": "Publish once, copy to many queues; add queues without changing the producer. Each queue's access policy must allow SNS. Works cross-Region.", "src": "Guide p.68" },
+    { "id": "msg-017", "front": "One S3 event type/prefix to several consumers?", "back": "S3 allows one rule per event type + prefix → send to SNS and fan out to queues (or use EventBridge).", "src": "Guide p.68" },
+    { "id": "msg-018", "front": "Fan-out with ordering and no duplicates?", "back": "SNS FIFO topic + SQS FIFO queues.", "src": "Guide p.68" },
+    { "id": "msg-019", "front": "Kinesis Data Streams retention and record size?", "back": "Up to 365 days, replayable, can't delete early. Record 1 MiB default, up to 10 MiB since Oct 2025.", "tags": ["numbers", "changed"], "src": "Guide p.68" },
+    { "id": "msg-020", "front": "Kinesis shard capacity (provisioned)?", "back": "In: 1 MB/s or 1,000 records/s. Out: 2 MB/s shared by consumers. On-demand: 4 MB/s in by default.", "tags": ["numbers"], "src": "Guide p.69" },
+    { "id": "msg-021", "front": "Many apps read the same Kinesis stream and get throttled. Fix?", "back": "Enhanced fan-out: each consumer gets its own 2 MB/s per shard, pushed with lower latency.", "tags": ["numbers"], "src": "Guide p.69" },
+    { "id": "msg-022", "front": "Kinesis ordering guarantee?", "back": "Per shard: records with the same partition key go to the same shard, in order. One busy key = hot shard.", "src": "Guide p.68" },
+    { "id": "msg-023", "front": "Kinesis producers vs consumers tools?", "back": "Producers: SDK, KPL, Kinesis Agent. Consumers: KCL, Lambda, Firehose, Managed Service for Apache Flink.", "src": "Guide p.69" },
+    { "id": "msg-024", "front": "Data Firehose: destinations, timing, storage?", "back": "S3, Redshift, OpenSearch, Splunk/Datadog/New Relic, HTTP. Near real time (buffers by size/time). No storage, no replay. Converts to Parquet/ORC; Lambda transform.", "src": "Guide p.69" },
+    { "id": "msg-025", "front": "Kinesis Data Streams vs Firehose: real time or near real time?", "back": "Data Streams: real time, stored 1–365 days, replay. Firehose: near real time (buffered), no storage.", "tags": ["vs"], "src": "Guide p.70" },
+    { "id": "msg-026", "front": "Amazon MQ: engines, protocols, HA?", "back": "Managed ActiveMQ / RabbitMQ. MQTT, AMQP, STOMP, OpenWire, WSS. Active + standby in 2 AZs with EFS. Doesn't scale like SQS/SNS.", "src": "Guide p.70" },
+    { "id": "msg-027", "front": "Buffer DB writes so no orders are lost under heavy load?", "back": "SQS in front of the database writes.", "src": "Guide p.66" }
+  ]
+}

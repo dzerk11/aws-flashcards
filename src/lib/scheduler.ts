@@ -1,0 +1,152 @@
+import type { Card, CardState, Filter, Mode, Progress } from '@/types'
+
+export const MINUTE = 60_000
+export const HOUR = 60 * MINUTE
+export const DAY = 24 * HOUR
+
+/** Delay after "Didn't know". */
+export const AGAIN_DELAY = 10 * MINUTE
+/** Delay after "Knew it", indexed by the card's current step. */
+export const KNEW_DELAYS = [HOUR, DAY, 3 * DAY]
+export const MASTERED_STEP = 3
+
+export function emptyProgress(): Progress {
+  return { version: 1, cards: {}, days: {} }
+}
+
+export function dayKey(ts: number): string {
+  const d = new Date(ts)
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${m}-${day}`
+}
+
+/**
+ * Next state of a card after an answer.
+ * - Didn't know: back to step 0, due in 10 min (both modes).
+ * - Knew it (SRS): 1 h → 1 day → 3 days, then stays at 3 days.
+ * - Knew it (random): counts only, unless the card was never scheduled,
+ *   in which case it is treated like an SRS answer.
+ */
+export function answer(prev: CardState | undefined, knew: boolean, now: number, mode: Mode = 'srs'): CardState {
+  const s: CardState = prev
+    ? { ...prev }
+    : { step: 0, dueAt: 0, seen: 0, right: 0, wrong: 0, lastAt: 0 }
+  s.seen += 1
+  s.lastAt = now
+  if (!knew) {
+    s.wrong += 1
+    s.step = 0
+    s.dueAt = now + AGAIN_DELAY
+    return s
+  }
+  s.right += 1
+  if (mode === 'random' && prev && prev.dueAt > 0) return s
+  const delay = KNEW_DELAYS[Math.min(s.step, KNEW_DELAYS.length - 1)]
+  s.step = Math.min(s.step + 1, MASTERED_STEP)
+  s.dueAt = now + delay
+  return s
+}
+
+/** Applies an answer to the whole progress object (card state + daily stats). */
+export function record(p: Progress, cardId: string, knew: boolean, now: number, mode: Mode): Progress {
+  const key = dayKey(now)
+  const day = p.days[key] ?? { right: 0, wrong: 0 }
+  return {
+    ...p,
+    cards: { ...p.cards, [cardId]: answer(p.cards[cardId], knew, now, mode) },
+    days: { ...p.days, [key]: knew ? { ...day, right: day.right + 1 } : { ...day, wrong: day.wrong + 1 } },
+  }
+}
+
+export function isWeak(s: CardState | undefined): boolean {
+  return !!s && s.wrong > 0 && s.wrong >= s.right
+}
+
+export function matches(card: Card, state: CardState | undefined, f: Filter): boolean {
+  if (f.topics.length && !f.topics.includes(card.topic)) return false
+  if (f.numbersOnly && !card.tags.includes('numbers')) return false
+  if (f.weakOnly && !isWeak(state)) return false
+  return true
+}
+
+export function filterCards(cards: Card[], p: Progress, f: Filter): Card[] {
+  return cards.filter((c) => matches(c, p.cards[c.id], f))
+}
+
+export interface Counts {
+  total: number
+  due: number
+  fresh: number
+  learning: number
+  mastered: number
+}
+
+export function counts(cards: Card[], p: Progress, now: number): Counts {
+  const c: Counts = { total: cards.length, due: 0, fresh: 0, learning: 0, mastered: 0 }
+  for (const card of cards) {
+    const s = p.cards[card.id]
+    if (!s) c.fresh++
+    else {
+      if (s.dueAt <= now) c.due++
+      if (s.step >= MASTERED_STEP) c.mastered++
+      else c.learning++
+    }
+  }
+  return c
+}
+
+export type NextResult = { card: Card } | { card: null; nextDueAt: number | null }
+
+/**
+ * SRS queue: due cards (most overdue first), then new cards in deck order.
+ * `avoidId` skips the card just shown when another one is available.
+ */
+export function nextSrs(cards: Card[], p: Progress, now: number, avoidId?: string): NextResult {
+  const due = cards
+    .filter((c) => p.cards[c.id] && p.cards[c.id].dueAt <= now)
+    .sort((a, b) => p.cards[a.id].dueAt - p.cards[b.id].dueAt)
+  const dueNext = due.find((c) => c.id !== avoidId)
+  if (dueNext) return { card: dueNext }
+  const fresh = cards.find((c) => !p.cards[c.id] && c.id !== avoidId)
+  if (fresh) return { card: fresh }
+  if (due.length) return { card: due[0] }
+  let nextDueAt: number | null = null
+  for (const c of cards) {
+    const s = p.cards[c.id]
+    if (s && (nextDueAt === null || s.dueAt < nextDueAt)) nextDueAt = s.dueAt
+  }
+  return { card: null, nextDueAt }
+}
+
+/** Uniform random pick that avoids the recently shown ids when possible. */
+export function nextRandom(cards: Card[], recent: string[], rng: () => number = Math.random): Card | null {
+  if (!cards.length) return null
+  const recentSet = new Set(recent)
+  let pool = cards.filter((c) => !recentSet.has(c.id))
+  if (!pool.length) {
+    const last = recent[recent.length - 1]
+    pool = cards.filter((c) => c.id !== last)
+    if (!pool.length) pool = cards
+  }
+  return pool[Math.floor(rng() * pool.length)]
+}
+
+/** "Study ahead": random among studied cards that are not due yet. */
+export function nextAhead(cards: Card[], p: Progress, now: number, recent: string[], rng: () => number = Math.random): Card | null {
+  const ahead = cards.filter((c) => p.cards[c.id] && p.cards[c.id].dueAt > now)
+  return nextRandom(ahead, recent, rng)
+}
+
+/** Consecutive days (ending today or yesterday) with at least one answer. */
+export function streak(p: Progress, now: number): number {
+  const d = new Date(now)
+  d.setHours(12, 0, 0, 0)
+  if (!p.days[dayKey(d.getTime())]) d.setDate(d.getDate() - 1)
+  let n = 0
+  while (p.days[dayKey(d.getTime())]) {
+    n++
+    d.setDate(d.getDate() - 1)
+  }
+  return n
+}

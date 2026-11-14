@@ -1,0 +1,27 @@
+{
+  "chapter": 12,
+  "topic": "Analytics",
+  "cards": [
+    { "id": "ana-001", "front": "Verb → service: SQL on S3 / warehouse / search / Hadoop-Spark / ETL / lake permissions / Kafka / dashboards?", "back": "Athena / Redshift / OpenSearch / EMR / Glue / Lake Formation / MSK / QuickSight.", "tags": ["vs"], "src": "Guide p.84" },
+    { "id": "ana-002", "front": "Athena pricing?", "back": "$5 per TB scanned. Serverless SQL on S3.", "tags": ["numbers"], "src": "Guide p.84" },
+    { "id": "ana-003", "front": "Make Athena faster and cheaper?", "back": "Columnar Parquet/ORC (Glue converts), compress, partition by folders (/year=/month=), larger files (>128 MB).", "tags": ["numbers"], "src": "Guide p.84" },
+    { "id": "ana-004", "front": "Athena query DynamoDB, RDS or on-prem DBs?", "back": "Federated Query with Lambda connectors; results stored in S3.", "src": "Guide p.84" },
+    { "id": "ana-005", "front": "Redshift snapshot schedule and retention?", "back": "Automated every 8 h, every 5 GB of changes, or on schedule; kept 1–35 days. Manual kept until deleted. Can auto-copy to another Region.", "tags": ["numbers"], "src": "Guide p.85" },
+    { "id": "ana-006", "front": "Best way to load data into Redshift?", "back": "Large batches: COPY from S3 with an IAM role (or Firehose → S3 → COPY). Enhanced VPC Routing keeps traffic in the VPC.", "src": "Guide p.86" },
+    { "id": "ana-007", "front": "Redshift Spectrum?", "back": "Queries data in S3 without loading it. Needs a running cluster.", "src": "Guide p.86" },
+    { "id": "ana-008", "front": "Athena vs Redshift?", "back": "Athena: ad-hoc serverless SQL on S3. Redshift: complex joins/aggregations on loaded data, faster for heavy OLAP.", "tags": ["vs"], "src": "Guide p.85" },
+    { "id": "ana-009", "front": "Search any field / partial matches on DynamoDB data?", "back": "DynamoDB Streams → Lambda → index into OpenSearch.", "src": "Guide p.87" },
+    { "id": "ana-010", "front": "CloudWatch Logs to OpenSearch: real time vs near real time?", "back": "Subscription filter → Lambda (real time) or → Firehose (near real time).", "tags": ["vs"], "src": "Guide p.87" },
+    { "id": "ana-011", "front": "EMR node types and which suit Spot?", "back": "Primary (manages), core (tasks + storage, long-running), task (tasks only → good for Spot).", "src": "Guide p.88" },
+    { "id": "ana-012", "front": "QuickSight: engine, security, users?", "back": "SPICE in-memory engine; Enterprise column-level security; users exist only in QuickSight, not IAM. Now part of Amazon Quick.", "tags": ["changed"], "src": "Guide p.88" },
+    { "id": "ana-013", "front": "Convert CSV landing in S3 to Parquet for Athena, serverless?", "back": "S3 event → Lambda/EventBridge → Glue ETL job.", "src": "Guide p.88" },
+    { "id": "ana-014", "front": "Glue Data Catalog and crawlers: what uses them?", "back": "Crawlers discover schemas in S3, RDS, DynamoDB, JDBC; catalog used by Athena, Redshift Spectrum, EMR.", "src": "Guide p.89" },
+    { "id": "ana-015", "front": "Glue job bookmarks? DataBrew?", "back": "Bookmarks: avoid reprocessing old data. DataBrew: visual data cleaning.", "src": "Guide p.89" },
+    { "id": "ana-016", "front": "Lake Formation?", "back": "Build an S3 data lake in days on Glue; blueprints; central row/column-level permissions enforced in Athena, Redshift, EMR, QuickSight.", "src": "Guide p.89" },
+    { "id": "ana-017", "front": "Managed Service for Apache Flink: sources?", "back": "Kinesis Data Streams or MSK. Not Firehose.", "src": "Guide p.90" },
+    { "id": "ana-018", "front": "Kinesis Data Streams vs MSK?", "back": "KDS: shards (split/merge), up to 10 MiB, AWS-native. MSK: Kafka topics/partitions (only add), 1 MB default, 'already uses Kafka'.", "tags": ["vs"], "src": "Guide p.90" },
+    { "id": "ana-019", "front": "AWS Data Pipeline status?", "back": "Maintenance mode, closed to new customers. Use Glue or Step Functions.", "tags": ["changed"], "src": "Guide p.91" },
+    { "id": "ana-020", "front": "Third-party datasets (weather, finance) in AWS? Ingest camera video for ML?", "back": "AWS Data Exchange. Kinesis Video Streams.", "src": "Guide p.91" },
+    { "id": "ana-021", "front": "No-code transfer between Salesforce/SAP/Slack and AWS?", "back": "Amazon AppFlow.", "src": "Guide p.91" }
+  ]
+}

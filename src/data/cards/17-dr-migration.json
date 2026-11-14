@@ -1,0 +1,26 @@
+{
+  "chapter": 17,
+  "topic": "DR & migration",
+  "cards": [
+    { "id": "dr-001", "front": "RPO vs RTO?", "back": "RPO: how much data you can lose (last backup → disaster). RTO: how much downtime you accept (disaster → recovery).", "tags": ["vs"], "src": "Guide p.125" },
+    { "id": "dr-002", "front": "DR strategies from cheapest to fastest?", "back": "Backup & restore → Pilot light → Warm standby → Multi-site (active-active).", "src": "Guide p.125" },
+    { "id": "dr-003", "front": "Backup & restore: RPO/RTO?", "back": "Hours / hours or more. Lowest cost: only backups (S3, Glacier, snapshots, AMIs).", "src": "Guide p.125" },
+    { "id": "dr-004", "front": "Pilot light: what runs, RPO/RTO?", "back": "Only the critical core (replicating DB); app servers off, AMIs ready. Minutes / tens of minutes.", "src": "Guide p.125" },
+    { "id": "dr-005", "front": "Warm standby: what runs, RPO/RTO?", "back": "Full system at minimum size (small ASG + ELB + replica), scaled up on failover. Seconds–minutes / minutes.", "src": "Guide p.125" },
+    { "id": "dr-006", "front": "Multi-site / hot site: RPO/RTO and example?", "back": "Near zero / seconds. Full production size in both places, Route 53 to both, Aurora Global Database.", "src": "Guide p.125" },
+    { "id": "dr-007", "front": "Continuous block-level replication of servers to AWS, failover in minutes?", "back": "AWS Elastic Disaster Recovery (DRS, formerly CloudEndure DR).", "src": "Guide p.128" },
+    { "id": "dr-008", "front": "DMS: does the source stay online? What's CDC?", "back": "Yes. CDC = change data capture for continuous replication. Runs on a replication instance (Multi-AZ optional) or DMS Serverless.", "src": "Guide p.128" },
+    { "id": "dr-009", "front": "When do you need SCT with DMS?", "back": "When the engine changes (Oracle/SQL Server → Aurora, Teradata → Redshift). Not for same-engine (PostgreSQL → RDS PostgreSQL).", "src": "Guide p.129" },
+    { "id": "dr-010", "front": "Migrate RDS MySQL to Aurora MySQL: two ways?", "back": "Restore an RDS snapshot as Aurora, or create an Aurora read replica and promote when lag is zero.", "src": "Guide p.129" },
+    { "id": "dr-011", "front": "External PostgreSQL to Aurora via S3?", "back": "Backup to S3 and import with the aws_s3 extension. If both must stay in sync: DMS.", "src": "Guide p.129" },
+    { "id": "dr-012", "front": "Lift-and-shift servers to EC2 with continuous replication?", "back": "AWS Application Migration Service (MGN). Replaces SMS and CloudEndure Migration.", "src": "Guide p.129" },
+    { "id": "dr-013", "front": "Application Discovery Service and Migration Hub status?", "back": "Both closed to new customers since Nov 2025; AWS Transform replaces them.", "tags": ["changed"], "src": "Guide p.129" },
+    { "id": "dr-014", "front": "Extend a vSphere data center to AWS with the same tools?", "back": "VMware Cloud on AWS.", "src": "Guide p.129" },
+    { "id": "dr-015", "front": "200 TB over 100 Mbps internet vs 1 Gbps DX vs Snowball?", "back": "Internet/VPN ~185 days. 1 Gbps DX ~18.5 days (+ >1 month setup). Snowball ~1 week end to end.", "tags": ["numbers"], "src": "Guide p.130" },
+    { "id": "dr-016", "front": "AWS Backup: cross-Region/account, tag selection?", "back": "Yes to both. Central backup plans for EC2/EBS, S3, RDS/Aurora, DynamoDB, EFS, FSx, DocumentDB, Neptune, Storage Gateway.", "src": "Guide p.130" },
+    { "id": "dr-017", "front": "Make backups undeletable, even by root (ransomware)?", "back": "AWS Backup Vault Lock (WORM). Plus logically air-gapped vaults.", "src": "Guide p.130" },
+    { "id": "dr-018", "front": "The 7 Rs of migration?", "back": "Retire, Retain, Rehost, Relocate, Replatform, Repurchase, Refactor.", "src": "Guide p.130" },
+    { "id": "dr-019", "front": "'Fastest migration, minimal changes' vs 'less management, small changes'?", "back": "Rehost (lift & shift) vs Replatform (e.g. DB to RDS).", "tags": ["vs"], "src": "Guide p.131" },
+    { "id": "dr-020", "front": "Check an app against RTO/RPO targets and get recommendations?", "back": "AWS Resilience Hub.", "src": "Guide p.131" }
+  ]
+}

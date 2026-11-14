@@ -1,0 +1,24 @@
+{
+  "chapter": 5,
+  "topic": "Route 53",
+  "cards": [
+    { "id": "r53-001", "front": "Route 53 availability SLA?", "back": "100%, the only AWS service with one. It's also a domain registrar.", "tags": ["numbers"], "src": "Guide p.43" },
+    { "id": "r53-002", "front": "A vs AAAA vs CNAME vs NS records?", "back": "A: name → IPv4. AAAA: name → IPv6. CNAME: name → another name (not at zone apex). NS: name servers of the hosted zone.", "tags": ["vs"], "src": "Guide p.43" },
+    { "id": "r53-003", "front": "Hosted zone monthly cost, and public vs private zone?", "back": "$0.50 per month. Public: answers the internet. Private: only inside associated VPCs.", "tags": ["numbers"], "src": "Guide p.43" },
+    { "id": "r53-004", "front": "High vs low TTL trade-off?", "back": "High: fewer queries (cheaper), slower updates. Low: more queries, changes apply faster. TTL is mandatory except on Alias records.", "src": "Guide p.43" },
+    { "id": "r53-005", "front": "CNAME vs Alias: apex, cost, targets, TTL?", "back": "CNAME: any hostname, not at apex, queries charged, you set TTL. Alias: AWS resources only, works at apex, free queries, built-in health check, Route 53 sets TTL.", "tags": ["vs"], "src": "Guide p.44" },
+    { "id": "r53-006", "front": "What can an Alias record NOT point to?", "back": "An EC2 instance's DNS name. (It can target ELB, CloudFront, API Gateway, Beanstalk, S3 website, VPC interface endpoint, Global Accelerator, same-zone records.)", "src": "Guide p.44" },
+    { "id": "r53-007", "front": "Weighted routing: use case, and what does weight 0 do?", "back": "Canary/split testing or splitting between Regions. Weight 0 stops traffic to that record.", "src": "Guide p.44" },
+    { "id": "r53-008", "front": "Failover routing: what's required?", "back": "Active-passive; a health check is required on the primary.", "src": "Guide p.44" },
+    { "id": "r53-009", "front": "Latency vs geolocation vs geoproximity routing?", "back": "Latency: speed (lowest-latency Region). Geolocation: where the user is (compliance, language; add a default). Geoproximity: distance with bias, needs Traffic Flow.", "tags": ["vs"], "src": "Guide p.45" },
+    { "id": "r53-010", "front": "Geoproximity bias range?", "back": "+1 to +99 attracts more traffic, −1 to −99 less.", "tags": ["numbers"], "src": "Guide p.44" },
+    { "id": "r53-011", "front": "Multi-value routing: how many records, and does it replace an ELB?", "back": "Up to 8 healthy records. Client-side load balancing; not a replacement for an ELB.", "tags": ["numbers"], "src": "Guide p.45" },
+    { "id": "r53-012", "front": "Send a specific ISP's users to a specific endpoint?", "back": "IP-based routing (CIDR blocks you define).", "src": "Guide p.45" },
+    { "id": "r53-013", "front": "Route 53 health checks: how many checkers, healthy threshold, interval?", "back": "~15 global checkers; healthy if >18% report healthy. 30 s default interval (10 s costs more). Passes on 2xx/3xx; text match in first 5,120 bytes.", "tags": ["numbers"], "src": "Guide p.46" },
+    { "id": "r53-014", "front": "Calculated health check: how many children?", "back": "Up to 255, combined with AND, OR, NOT.", "tags": ["numbers"], "src": "Guide p.46" },
+    { "id": "r53-015", "front": "Health-check a private resource in a VPC?", "back": "Create a CloudWatch alarm on a metric and point the Route 53 health check at the alarm (checkers can't reach the VPC).", "src": "Guide p.46" },
+    { "id": "r53-016", "front": "Domain bought at GoDaddy, DNS in Route 53. Steps?", "back": "Create a public hosted zone in Route 53, then update the NS records at the registrar to Route 53's name servers.", "src": "Guide p.46" },
+    { "id": "r53-017", "front": "Route 53 Resolver inbound vs outbound endpoint?", "back": "Inbound: on-prem DNS resolves AWS names (private zones). Outbound: VPC resolves on-prem names via forwarding rules.", "tags": ["vs"], "src": "Guide p.47" },
+    { "id": "r53-018", "front": "Block DNS exfiltration / malicious domains from your VPCs?", "back": "Route 53 Resolver DNS Firewall.", "src": "Guide p.47" }
+  ]
+}
