@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Card, Mode, Progress } from '@/types'
-import { CARDS } from '@/lib/deck'
-import { answerCard, filter, now, progress, setProgress, tick } from '@/lib/app'
+import { answerCard, cards, filter, now, progress, setProgress, tick } from '@/lib/app'
 import { counts, filterCards, nextAhead, nextRandom, nextSrs } from '@/lib/scheduler'
 import { go } from '@/lib/router'
 import FlashCard from '@/components/FlashCard.vue'
 
 const props = defineProps<{ mode: Mode }>()
 
-const pool = computed(() => filterCards(CARDS, progress.value, filter))
+const pool = computed(() => filterCards(cards.value, progress.value, filter))
 const current = ref<Card | null>(null)
 const flipped = ref(false)
 const ahead = ref(false)

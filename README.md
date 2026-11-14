@@ -1,15 +1,17 @@
-# SAA Cards
+# Flashcards
 
-Flashcards for the AWS Certified Solutions Architect – Associate (SAA-C03) exam, with spaced repetition and a random mode. It has 516 cards built from the SAA-C03 Study Guide (slides v49, checked against the exam guide).
+A private flashcard app with spaced repetition and a random mode, for anything you're learning. Each subject is a **deck** with its own topics, progress and stats. The first deck is AWS Solutions Architect – Associate (SAA-C03): 516 cards built from the SAA-C03 Study Guide (slides v49, checked against the exam guide).
 
-## Run
+Live at **https://flashcards.zattra.dev**, behind Google sign-in. Only the emails on the allowlist can get in.
+
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the URL Vite prints (http://localhost:5173 by default). Add `?dev=1` to get a dev clock that jumps ahead 10 min, 1 h or 1 day, which is useful for testing the intervals.
+Open the URL Vite prints. Locally there is no sign-in: the decks are read straight from `src/data/decks` and progress stays in the browser. Add `?dev=1` for a dev clock that jumps ahead 10 min, 1 h or 1 day, useful for testing the intervals.
 
 ## How it works
 
@@ -22,42 +24,75 @@ Open the URL Vite prints (http://localhost:5173 by default). Add `?dev=1` to get
 | Knew it (2nd time) | in 1 day |
 | Knew it (3rd+ time) | in 3 days (counted as "mastered") |
 
-Due cards come first (most overdue first), then new cards in chapter order. When nothing is due, you can "Study ahead" or switch to Random. The intervals are constants in `src/lib/scheduler.ts`.
+Due cards come first (most overdue first), then new cards in random order, so topics mix. When nothing is due, you can "Study ahead" or switch to Random. The intervals are constants in `src/lib/scheduler.ts`.
 
 **Random mode** draws uniformly from the filtered cards and avoids the last 10 it showed. A "Didn't know" in random mode also puts the card back to 10 minutes, so mistakes feed the SRS queue. A "Knew it" only updates the stats.
 
-**Filters** (Home): *Topics* (opens a picker grouped by exam area) and *Weak cards* (missed at least as often as known).
+**Filters** (Home): *Topics* (opens a picker, grouped if the deck defines groups) and *Weak cards* (missed at least as often as known). **Change deck** appears once there is more than one deck.
 
 **Keys:** `Space` reveal · `←`/`J` didn't know · `→`/`K` knew it · `U` undo · `Esc` home. On a phone, swipe the revealed card right or left.
 
 ## Your progress
 
-Progress is saved in the browser's localStorage under `saa-cards:progress:v1`. It stores only card IDs and stats, so editing the card text keeps your progress. Use **Stats → Export** to back it up or to move it to another browser, and **Import** to restore it.
+Progress is kept per deck. On the live site it syncs through the API to DynamoDB, so your phone and laptop share it, with a copy in the browser as a fallback. When two devices disagree, each card keeps its most recent answer. Locally it lives only in the browser (`flashcards:progress:<deck>`). **Stats → Export / Import** backs up the current deck.
 
-## Cards
+## Decks and cards
 
-The cards are in `src/data/cards/NN-topic.json`, one file per guide chapter:
+Each deck is a folder in `src/data/decks/<deck-id>/`:
+
+```
+src/data/decks/french/
+  deck.json          { "id": "french", "name": "French", "subtitle": "B1 vocabulary" }
+  01-greetings.json  one file per chapter/topic
+  02-food.json
+```
+
+`deck.json` fields:
+- `id` (must match the folder name) and `name` are required.
+- `subtitle` is optional.
+- `examDate` (for example `"2026-11-20T09:00:00"`) shows a countdown on the home screen.
+- `groups` (`[{ "name": "...", "chapters": [1, 3] }]`) groups topics in the picker.
+
+A chapter file:
 
 ```json
-{ "chapter": 6, "topic": "S3", "cards": [
-  { "id": "s3-030", "front": "S3 request rate per prefix?",
-    "back": "3,500 PUT/COPY/POST/DELETE and 5,500 GET/HEAD per second per prefix.",
-    "note": "optional exam hint", "tags": ["numbers"], "src": "Guide p.52" }
+{ "chapter": 1, "topic": "Greetings", "cards": [
+  { "id": "greet-001", "front": "Good evening", "back": "Bonsoir",
+    "note": "optional hint", "tags": [], "src": "optional source" }
 ]}
 ```
 
-The tags are `numbers`, `vs` (X versus Y) and `changed` (newer than the slides). Run `npm run deck:check` after editing. It validates the schema, unique IDs and duplicate questions, and prints the counts.
+Card `id`s must be unique within a deck and must not change, because progress is keyed by them. Run `npm run deck:check` after editing: it validates every deck (schema, unique IDs, duplicate questions, groups) and prints the counts. Then `npm run deploy`.
+
+## Architecture (AWS, eu-west-1)
+
+```
+Browser ── https://flashcards.zattra.dev ── CloudFront ─┬─ /*      → S3 (private, OAC): the app shell only
+                                                       └─ /api/*  → API Gateway HTTP API
+                                                                       └─ JWT authorizer (Cognito)
+                                                                       └─ Lambda flashcards-api
+                                                                             ├─ GET /api/decks          (cards bundled in the Lambda)
+                                                                             └─ GET|PUT /api/progress/{deck} → DynamoDB flashcards-progress
+Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
+         The pool's pre sign-up Lambda only lets allowlisted emails create an account;
+         the API Lambda checks the email again.
+```
+
+- The cards are **never** in the public bundle. Builds with Cognito settings replace the local deck loader with a stub (`vite.config.ts`), and the deploy script refuses to publish if card text shows up in `dist/`.
+- Everything except the user pool is in `infra/template.yaml` (CloudFormation stack `flashcards`). The settings are in `infra/config.env`.
 
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Dev server |
-| `npm test` | Scheduler unit tests (Vitest) |
-| `npm run deck:check` | Validate the card files |
+| `npm run dev` | Dev server (no sign-in, local decks) |
+| `npm test` | Unit tests (Vitest) |
+| `npm run deck:check` | Validate the decks |
 | `npm run build` | Type-check and build to `dist/` |
+| `npm run deploy` | Deploy everything: stack, API code + decks, web app, cache invalidation |
 
-## Moving to AWS later
+`npm run deploy` needs the AWS CLI with credentials for the account. To allow another email, add it to `ALLOWED_EMAILS` in `infra/config.env` **and** to the nestboard pre sign-up Lambda's `ALLOWED_EMAILS`, then deploy.
 
-1. **Static hosting:** `npm run build`, upload `dist/` to a private S3 bucket, and put CloudFront in front of it with Origin Access Control. The app has no backend and uses hash routing, so no rewrite rules are needed. At this point stats are still per browser.
-2. **Synced stats:** implement `ProgressStore` (`src/lib/store.ts`) as an `ApiStore` that calls API Gateway → Lambda → DynamoDB (one item per user, `PK = userId`, holding the `Progress` JSON, which stays far below 400 KB). Add Cognito User Pools for sign-in with a JWT authorizer on the API, and swap the store in `src/lib/app.ts`.
+## Costs and upkeep
+
+At personal scale it costs close to nothing: everything is pay-per-request and inside the free tiers, and the hosted zone and certificate are shared with nestboard. Every couple of years AWS deprecates the Lambda Node.js runtime; bump `Runtime` in the template and redeploy. To remove everything: `aws cloudformation delete-stack --stack-name flashcards`. Empty the bucket first. The progress table is kept on purpose (`DeletionPolicy: Retain`).

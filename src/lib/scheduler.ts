@@ -98,17 +98,17 @@ export function counts(cards: Card[], p: Progress, now: number): Counts {
 export type NextResult = { card: Card } | { card: null; nextDueAt: number | null }
 
 /**
- * SRS queue: due cards (most overdue first), then new cards in deck order.
+ * SRS queue: due cards (most overdue first), then a random new card.
  * `avoidId` skips the card just shown when another one is available.
  */
-export function nextSrs(cards: Card[], p: Progress, now: number, avoidId?: string): NextResult {
+export function nextSrs(cards: Card[], p: Progress, now: number, avoidId?: string, rng: () => number = Math.random): NextResult {
   const due = cards
     .filter((c) => p.cards[c.id] && p.cards[c.id].dueAt <= now)
     .sort((a, b) => p.cards[a.id].dueAt - p.cards[b.id].dueAt)
   const dueNext = due.find((c) => c.id !== avoidId)
   if (dueNext) return { card: dueNext }
-  const fresh = cards.find((c) => !p.cards[c.id] && c.id !== avoidId)
-  if (fresh) return { card: fresh }
+  const fresh = cards.filter((c) => !p.cards[c.id] && c.id !== avoidId)
+  if (fresh.length) return { card: fresh[Math.floor(rng() * fresh.length)] }
   if (due.length) return { card: due[0] }
   let nextDueAt: number | null = null
   for (const c of cards) {

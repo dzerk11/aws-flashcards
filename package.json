@@ -1,5 +1,5 @@
 {
-  "name": "aws-saa-flashcards",
+  "name": "flashcards",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,9 +8,11 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "deck:check": "node scripts/validate-deck.mjs"
+    "deck:check": "node scripts/validate-deck.mjs",
+    "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
+    "oidc-client-ts": "^3.5.0",
     "vue": "^3.5.45"
   },
   "devDependencies": {

@@ -1,0 +1,14 @@
+{
+  "id": "aws-saa",
+  "name": "AWS Solutions Architect",
+  "subtitle": "SAA-C03",
+  "examDate": "2026-11-20T09:00:00",
+  "groups": [
+    { "name": "Security & identity", "chapters": [1, 15] },
+    { "name": "Networking & delivery", "chapters": [16, 5, 7] },
+    { "name": "Compute", "chapters": [2, 3, 10, 11] },
+    { "name": "Storage & databases", "chapters": [6, 8, 4] },
+    { "name": "Integration & data", "chapters": [9, 12, 13] },
+    { "name": "Operations & exam", "chapters": [14, 17, 18, 19] }
+  ]
+}

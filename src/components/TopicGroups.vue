@@ -1,31 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { CARDS, TOPIC_GROUPS } from '@/lib/deck'
-import { filter, progress } from '@/lib/app'
+import { computed } from 'vue'
+import { cards, deck, filter, progress } from '@/lib/app'
 import { MASTERED_STEP } from '@/lib/scheduler'
+import Sheet from './Sheet.vue'
 
-const props = defineProps<{ open: boolean }>()
+defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
-const dialog = ref<HTMLDialogElement>()
-
-watch(
-  () => props.open,
-  (open) => {
-    const d = dialog.value
-    if (!d) return
-    if (open && !d.open) d.showModal()
-    else if (!open && d.open) d.close()
-  },
-  { flush: 'post' },
-)
-
-function onBackdrop(e: MouseEvent) {
-  if (e.target === dialog.value) emit('close')
-}
 
 const stats = computed(() => {
   const m: Record<string, { total: number; mastered: number; seen: number }> = {}
-  for (const c of CARDS) {
+  for (const c of cards.value) {
     const t = (m[c.topic] ??= { total: 0, mastered: 0, seen: 0 })
     t.total++
     const s = progress.value.cards[c.id]
@@ -61,38 +45,24 @@ function toggleGroup(topics: string[]) {
 </script>
 
 <template>
-  <dialog
-    ref="dialog"
-    class="sheet m-0 mt-auto w-full max-w-none bg-bg p-0 text-ink sm:m-auto sm:w-[min(1040px,calc(100vw-48px))] sm:rounded-[24px]"
-    aria-labelledby="topics-title"
+  <Sheet
+    :open="open"
+    title="Topics"
+    :subtitle="custom ? `${filter.topics.length} selected. Tap a topic to add or remove it.` : 'Studying every topic. Tap one to focus on it.'"
+    wide
     @close="emit('close')"
-    @click="onBackdrop"
   >
-    <div class="flex max-h-[88dvh] flex-col sm:max-h-[85vh]">
-      <header class="flex items-start justify-between gap-3 border-b border-line px-5 pt-5 pb-4 sm:px-7">
-        <div class="min-w-0">
-          <h2 id="topics-title" class="text-[22px] font-semibold tracking-tight">Topics</h2>
-          <p class="text-[13px] text-ink-2">
-            {{ custom ? `${filter.topics.length} selected. Tap a topic to add or remove it.` : 'Studying every topic. Tap one to focus on it.' }}
-          </p>
-        </div>
-        <div class="flex shrink-0 items-center gap-2">
-          <button
-            v-if="custom"
-            class="rounded-full bg-surface-2 px-3.5 py-1.5 text-[13px] font-medium text-ink transition hover:brightness-95"
-            @click="filter.topics.splice(0)"
-          >
-            Show all
-          </button>
-          <button class="rounded-full bg-accent px-4 py-1.5 text-[13px] font-semibold text-white hover:brightness-110" @click="emit('close')">
-            Done
-          </button>
-        </div>
-      </header>
-
-      <div class="overflow-y-auto px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-7">
+    <template #actions>
+      <button
+        v-if="custom"
+        class="rounded-full bg-surface-2 px-3.5 py-1.5 text-[13px] font-medium text-ink transition hover:brightness-95"
+        @click="filter.topics.splice(0)"
+      >
+        Show all
+      </button>
+    </template>
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <div v-for="g in TOPIC_GROUPS" :key="g.name" class="tile overflow-hidden">
+      <div v-for="g in deck?.topicGroups ?? []" :key="g.name" class="tile overflow-hidden">
         <div class="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2">
           <div>
             <div class="text-[12px] font-semibold uppercase tracking-wide text-ink-2">{{ g.name }}</div>
@@ -137,29 +107,6 @@ function toggleGroup(topics: string[]) {
         </ul>
       </div>
     </div>
-        <p class="mt-3 text-[12px] text-ink-3">Green bar and count: cards mastered out of the topic's total.</p>
-      </div>
-    </div>
-  </dialog>
+    <p class="mt-3 text-[12px] text-ink-3">Green bar and count: cards mastered out of the topic's total.</p>
+  </Sheet>
 </template>
-
-<style scoped>
-.sheet::backdrop {
-  background: rgb(0 0 0 / 0.35);
-  backdrop-filter: blur(4px);
-}
-.sheet[open] {
-  animation: sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@media (max-width: 639px) {
-  .sheet {
-    border-radius: 24px 24px 0 0;
-  }
-}
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-</style>

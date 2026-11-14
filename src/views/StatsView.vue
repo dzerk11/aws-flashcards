@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CARDS, TOPICS } from '@/lib/deck'
-import { now, progress, setProgress, tick } from '@/lib/app'
+import { cards, deck, now, progress, setProgress, tick } from '@/lib/app'
 import { DAY, MASTERED_STEP, dayKey, emptyProgress, streak } from '@/lib/scheduler'
 import { downloadProgress, parseProgress } from '@/lib/store'
 
@@ -10,7 +9,7 @@ const fileInput = ref<HTMLInputElement>()
 
 const totals = computed(() => {
   let right = 0, wrong = 0, seen = 0, mastered = 0
-  for (const c of CARDS) {
+  for (const c of cards.value) {
     const s = progress.value.cards[c.id]
     if (!s) continue
     seen++
@@ -41,10 +40,10 @@ const week = computed(() => {
 const weekMax = computed(() => Math.max(1, ...week.value.map((d) => d.right + d.wrong)))
 
 const byTopic = computed(() =>
-  TOPICS.map((topic) => {
-    const cards = CARDS.filter((c) => c.topic === topic)
+  (deck.value?.topics ?? []).map((topic) => {
+    const topicCards = cards.value.filter((c) => c.topic === topic)
     let right = 0, wrong = 0, seen = 0, mastered = 0
-    for (const c of cards) {
+    for (const c of topicCards) {
       const s = progress.value.cards[c.id]
       if (!s) continue
       seen++
@@ -55,16 +54,16 @@ const byTopic = computed(() =>
     const n = right + wrong
     return {
       topic,
-      total: cards.length,
-      seenPct: (seen / cards.length) * 100,
-      masteredPct: (mastered / cards.length) * 100,
+      total: topicCards.length,
+      seenPct: (seen / topicCards.length) * 100,
+      masteredPct: (mastered / topicCards.length) * 100,
       accuracy: n ? Math.round((right / n) * 100) : null,
     }
   }),
 )
 
 const weakest = computed(() =>
-  CARDS.map((c) => ({ card: c, s: progress.value.cards[c.id] }))
+  cards.value.map((c) => ({ card: c, s: progress.value.cards[c.id] }))
     .filter((x) => x.s && x.s.wrong > 0)
     .sort((a, b) => b.s!.wrong - b.s!.right - (a.s!.wrong - a.s!.right) || b.s!.wrong - a.s!.wrong)
     .slice(0, 20),
@@ -72,7 +71,7 @@ const weakest = computed(() =>
 const open = ref<string | null>(null)
 
 function exportProgress() {
-  downloadProgress(progress.value)
+  downloadProgress(deck.value?.id ?? 'deck', progress.value)
   message.value = 'Progress exported.'
 }
 
@@ -114,7 +113,7 @@ function accColor(a: number | null) {
         <div class="text-[13px] text-ink-2">Answers today</div>
       </div>
       <div class="tile px-5 py-4">
-        <div class="text-[30px] font-semibold tabular-nums tracking-tight">{{ totals.seen }}<span class="text-[17px] text-ink-3">/{{ CARDS.length }}</span></div>
+        <div class="text-[30px] font-semibold tabular-nums tracking-tight">{{ totals.seen }}<span class="text-[17px] text-ink-3">/{{ cards.length }}</span></div>
         <div class="text-[13px] text-ink-2">Cards seen</div>
       </div>
       <div class="tile px-5 py-4">

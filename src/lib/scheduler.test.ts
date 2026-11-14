@@ -62,9 +62,11 @@ describe('answer', () => {
 describe('nextSrs', () => {
   const cards = [card('a'), card('b'), card('c')]
 
-  it('serves new cards in deck order when nothing is due', () => {
-    const r = nextSrs(cards, emptyProgress(), NOW)
-    expect(r.card?.id).toBe('a')
+  it('serves a random new card when nothing is due', () => {
+    expect(nextSrs(cards, emptyProgress(), NOW, undefined, () => 0).card?.id).toBe('a')
+    expect(nextSrs(cards, emptyProgress(), NOW, undefined, () => 0.99).card?.id).toBe('c')
+    const picked = new Set(Array.from({ length: 200 }, () => nextSrs(cards, emptyProgress(), NOW).card?.id))
+    expect(picked).toEqual(new Set(['a', 'b', 'c']))
   })
 
   it('serves due cards before new ones, most overdue first', () => {
@@ -77,7 +79,7 @@ describe('nextSrs', () => {
   it('skips the card just shown when another is available', () => {
     const p = emptyProgress()
     p.cards.a = answer(undefined, false, NOW - 20 * 60_000)
-    expect(nextSrs(cards, p, NOW, 'a').card?.id).toBe('b')
+    expect(['b', 'c']).toContain(nextSrs(cards, p, NOW, 'a').card?.id)
     expect(nextSrs([cards[0]], p, NOW, 'a').card?.id).toBe('a')
   })
 

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CARDS } from '@/lib/deck'
-import { filter, now, progress, tick } from '@/lib/app'
+import { cards, deck, decks, filter, now, progress, tick } from '@/lib/app'
 import { counts, dayKey, filterCards, nextSrs, streak } from '@/lib/scheduler'
 import { go } from '@/lib/router'
 import TopicGroups from '@/components/TopicGroups.vue'
+import DeckPicker from '@/components/DeckPicker.vue'
 
-const pool = computed(() => filterCards(CARDS, progress.value, filter))
+const pool = computed(() => filterCards(cards.value, progress.value, filter))
 const c = computed(() => {
   void tick.value
   return counts(pool.value, progress.value, now())
@@ -25,11 +25,23 @@ const nextIn = computed(() => {
   const min = Math.max(1, Math.ceil((r.nextDueAt - now()) / 60_000))
   return min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} d`
 })
-const examDays = computed(() => {
+const examDays = computed<number | null>(() => {
   void tick.value
-  const exam = new Date(2026, 10, 20, 9, 0, 0).getTime()
+  if (!deck.value?.examDate) return null
+  const exam = new Date(deck.value.examDate).getTime()
+  if (Number.isNaN(exam)) return null
   return Math.max(0, Math.ceil((exam - now()) / 86_400_000))
 })
+const headline = computed(() => {
+  const parts: string[] = []
+  if (examDays.value !== null) {
+    parts.push(examDays.value > 0 ? `${examDays.value} day${examDays.value === 1 ? '' : 's'} to the exam` : 'Exam day. You’ve got this.')
+  }
+  parts.push(`${today.value} answered today`)
+  if (days.value > 1) parts.push(`🔥 ${days.value}-day streak`)
+  return parts.join(' · ')
+})
+const decksOpen = ref(false)
 
 const metrics = computed(() => [
   { label: 'Due now', value: c.value.due, cls: 'text-bad' },
@@ -63,11 +75,18 @@ function resetFilters() {
   <div class="flex flex-col gap-8 pt-4 lg:gap-10 lg:pt-8">
     <!-- Heading -->
     <header>
-      <p class="text-[13px] font-medium uppercase tracking-wide text-ink-3">
-        {{ examDays > 0 ? `${examDays} day${examDays === 1 ? '' : 's'} to the exam` : 'Exam day. You’ve got this.' }}
-        · {{ today }} answered today<template v-if="days > 1"> · 🔥 {{ days }}-day streak</template>
-      </p>
-      <h1 class="mt-1 text-[34px] font-bold leading-tight tracking-tight lg:text-[44px]">Solutions Architect</h1>
+      <p class="text-[13px] font-medium uppercase tracking-wide text-ink-3">{{ headline }}</p>
+      <div class="mt-1 flex flex-wrap items-end gap-x-4 gap-y-2">
+        <h1 class="text-[34px] font-bold leading-tight tracking-tight lg:text-[44px]">{{ deck?.name }}</h1>
+        <button
+          v-if="decks.length > 1"
+          class="mb-1.5 inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-medium text-ink transition hover:brightness-95"
+          @click="decksOpen = true"
+        >
+          Change deck
+          <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
     </header>
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6">
@@ -94,7 +113,7 @@ function resetFilters() {
 
         <div class="flex items-center justify-between gap-3 border-t border-line pt-4 text-[13px]">
           <span class="text-ink-2">
-            <span class="font-medium text-ink tabular-nums">{{ pool.length }}</span> of {{ CARDS.length }} cards · {{ scope }}
+            <span class="font-medium text-ink tabular-nums">{{ pool.length }}</span> of {{ cards.length }} cards · {{ scope }}
           </span>
           <button v-if="filtered" class="shrink-0 font-medium text-accent hover:underline" @click="resetFilters">Reset filters</button>
         </div>
@@ -130,6 +149,7 @@ function resetFilters() {
     </div>
 
     <TopicGroups :open="topicsOpen" @close="topicsOpen = false" />
+    <DeckPicker :open="decksOpen" @close="decksOpen = false" />
   </div>
 </template>
 

@@ -1,13 +1,48 @@
 export interface Card {
   id: string
   topic: string
-  /** Guide chapter number, used for ordering new cards. */
+  /** Chapter (file) number inside the deck, used for ordering new cards. */
   chapter: number
   front: string
   back: string
   note?: string
   tags: string[]
   src?: string
+}
+
+/** One chapter file: src/data/decks/<deck>/NN-topic.json */
+export interface ChapterFile {
+  chapter: number
+  topic: string
+  cards: Omit<Card, 'topic' | 'chapter'>[]
+}
+
+/** src/data/decks/<deck>/deck.json */
+export interface DeckMeta {
+  id: string
+  name: string
+  subtitle?: string
+  /** ISO local date-time; shows a countdown on the home screen. */
+  examDate?: string
+  /** Optional grouping of chapters for the topic picker. */
+  groups?: { name: string; chapters: number[] }[]
+}
+
+/** What the API (or the local loader) returns for each deck. */
+export interface DeckBundle {
+  meta: DeckMeta
+  chapters: ChapterFile[]
+}
+
+export interface TopicGroup {
+  name: string
+  topics: string[]
+}
+
+export interface Deck extends DeckMeta {
+  cards: Card[]
+  topics: string[]
+  topicGroups: TopicGroup[]
 }
 
 export interface CardState {
@@ -25,6 +60,7 @@ export interface DayStats {
   wrong: number
 }
 
+/** Progress for one deck. */
 export interface Progress {
   version: 1
   cards: Record<string, CardState>
