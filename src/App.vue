@@ -12,8 +12,8 @@ const offsetLabel = computed(() => `${Math.round(timeOffset.value / MINUTE)} min
 </script>
 
 <template>
-  <div class="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
-    <header class="sticky top-0 z-20 -mx-4 flex items-center justify-between bg-bg/80 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
+  <div class="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-10">
+    <header class="sticky top-0 z-20 -mx-4 flex items-center justify-between bg-bg/80 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
       <button class="flex items-center gap-2 text-[17px] font-semibold tracking-tight" @click="go('home')">
         <img src="/favicon.svg" alt="" class="h-6 w-6" />
         SAA Cards

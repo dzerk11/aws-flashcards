@@ -40,18 +40,19 @@ const tiles = computed(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 pt-4">
+  <div class="grid gap-6 pt-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10 lg:pt-8">
+    <div class="flex flex-col gap-6">
     <section>
       <p class="text-[13px] font-medium uppercase tracking-wide text-ink-3">
         {{ examDays > 0 ? `${examDays} day${examDays === 1 ? '' : 's'} to the exam` : 'Exam day. You’ve got this.' }}
         · {{ today }} today<template v-if="days > 1"> · 🔥 {{ days }}-day streak</template>
       </p>
-      <h1 class="mt-1 text-[34px] font-bold leading-tight tracking-tight">Solutions Architect</h1>
+      <h1 class="mt-1 text-[34px] font-bold leading-tight tracking-tight lg:text-[44px]">Solutions Architect</h1>
     </section>
 
     <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div v-for="t in tiles" :key="t.label" class="tile px-5 py-4">
-        <div class="text-[30px] font-semibold tabular-nums tracking-tight" :class="t.cls">{{ t.value }}</div>
+        <div class="text-[30px] font-semibold tabular-nums tracking-tight lg:text-[36px]" :class="t.cls">{{ t.value }}</div>
         <div class="text-[13px] text-ink-2">{{ t.label }}</div>
       </div>
     </section>
@@ -67,8 +68,9 @@ const tiles = computed(() => [
         Random
       </button>
     </section>
+    </div>
 
-    <section class="flex flex-col gap-3">
+    <section class="flex flex-col gap-3 lg:pt-[52px]">
       <div class="flex items-center justify-between">
         <h2 class="text-[20px] font-semibold tracking-tight">Focus</h2>
         <span class="text-[13px] text-ink-3 tabular-nums">{{ pool.length }} of {{ CARDS.length }} cards</span>
@@ -92,7 +94,7 @@ const tiles = computed(() => [
       <TopicChips />
     </section>
 
-    <p class="pb-2 text-center text-[12px] text-ink-3">
+    <p class="pb-2 text-center text-[12px] text-ink-3 lg:col-span-2">
       <span class="kbd">Space</span> reveal · <span class="kbd">←</span>/<span class="kbd">J</span> didn't know ·
       <span class="kbd">→</span>/<span class="kbd">K</span> knew it · <span class="kbd">U</span> undo
     </p>

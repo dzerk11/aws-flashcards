@@ -101,8 +101,8 @@ function accColor(a: number | null) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 pt-4">
-    <h1 class="text-[34px] font-bold leading-tight tracking-tight">Stats</h1>
+  <div class="flex flex-col gap-6 pt-4 lg:pt-8">
+    <h1 class="text-[34px] font-bold leading-tight tracking-tight lg:text-[44px]">Stats</h1>
 
     <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div class="tile px-5 py-4">
@@ -123,6 +123,8 @@ function accColor(a: number | null) {
       </div>
     </section>
 
+    <div class="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
+    <div class="flex flex-col gap-6">
     <section class="tile px-5 py-5">
       <div class="mb-4 flex items-baseline justify-between">
         <h2 class="text-[17px] font-semibold">Last 7 days</h2>
@@ -158,7 +160,9 @@ function accColor(a: number | null) {
       </div>
       <p class="mt-2 text-[12px] text-ink-3">Bar: light = seen, green = mastered. Right: accuracy.</p>
     </section>
+    </div>
 
+    <div class="flex flex-col gap-6">
     <section>
       <h2 class="mb-3 text-[20px] font-semibold tracking-tight">Weakest cards</h2>
       <div v-if="weakest.length" class="tile divide-y divide-line">
@@ -191,5 +195,7 @@ function accColor(a: number | null) {
       </div>
       <p v-if="message" class="text-[13px] text-ink-2">{{ message }}</p>
     </section>
+    </div>
+    </div>
   </div>
 </template>

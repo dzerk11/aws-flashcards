@@ -62,14 +62,14 @@ const swipeTint = computed(() =>
     >
       <!-- front -->
       <section
-        class="tile col-start-1 row-start-1 flex min-h-[320px] flex-col p-6 [backface-visibility:hidden] sm:min-h-[360px] sm:p-8"
+        class="tile col-start-1 row-start-1 flex min-h-[320px] flex-col p-6 lg:min-h-[440px] lg:p-12 [backface-visibility:hidden] sm:min-h-[360px] sm:p-8"
         :style="{ boxShadow: swipeTint || undefined }"
       >
         <div class="flex items-center justify-between text-[12px] font-medium">
           <span class="text-ink-2">{{ card.topic }}</span>
           <span class="rounded-full px-2.5 py-1" :class="badge.cls">{{ badge.label }}</span>
         </div>
-        <p class="my-auto py-6 text-center text-[22px] font-semibold leading-snug tracking-tight text-balance sm:text-[26px]">
+        <p class="my-auto py-6 text-center text-[22px] font-semibold leading-snug tracking-tight text-balance sm:text-[26px] lg:text-[32px]">
           {{ card.front }}
         </p>
         <p class="text-center text-[13px] text-ink-3">Tap or press <span class="kbd">Space</span> to reveal</p>
@@ -77,17 +77,17 @@ const swipeTint = computed(() =>
 
       <!-- back -->
       <section
-        class="tile col-start-1 row-start-1 flex min-h-[320px] flex-col p-6 [backface-visibility:hidden] [transform:rotateY(180deg)] sm:min-h-[360px] sm:p-8"
+        class="tile col-start-1 row-start-1 flex min-h-[320px] flex-col p-6 lg:min-h-[440px] lg:p-12 [backface-visibility:hidden] [transform:rotateY(180deg)] sm:min-h-[360px] sm:p-8"
         :style="{ boxShadow: swipeTint || undefined }"
       >
         <div class="flex items-center justify-between gap-3 text-[12px] font-medium text-ink-2">
           <span class="min-w-0 truncate">{{ card.front }}</span>
           <span v-if="card.src" class="shrink-0 text-ink-3">{{ card.src }}</span>
         </div>
-        <p class="my-auto whitespace-pre-line py-6 text-center text-[20px] font-medium leading-relaxed text-balance sm:text-[22px]">
+        <p class="my-auto whitespace-pre-line py-6 text-center text-[20px] font-medium leading-relaxed text-balance sm:text-[22px] lg:text-[26px]">
           {{ card.back }}
         </p>
-        <p v-if="card.note" class="rounded-2xl bg-surface-2 px-4 py-3 text-[14px] leading-relaxed text-ink-2">
+        <p v-if="card.note" class="rounded-2xl bg-surface-2 px-4 py-3 text-[14px] leading-relaxed text-ink-2 lg:text-[15px]">
           <span class="font-semibold text-ink">Exam · </span>{{ card.note }}
         </p>
         <div v-if="card.tags.length" class="mt-3 flex gap-1.5">

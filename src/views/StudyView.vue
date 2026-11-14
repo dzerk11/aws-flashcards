@@ -113,7 +113,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col">
+  <div class="mx-auto flex w-full max-w-4xl flex-1 flex-col lg:pt-6">
     <div class="mb-4 flex items-center justify-between pt-2 text-[13px] text-ink-2">
       <button class="flex items-center gap-1 font-medium text-accent" @click="go('home')">
         <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.5 4.5 7 10l5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
