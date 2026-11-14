@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { CARDS } from '@/lib/deck'
 import { filter, now, progress, tick } from '@/lib/app'
 import { counts, dayKey, filterCards, nextSrs, streak } from '@/lib/scheduler'
@@ -38,18 +38,23 @@ const metrics = computed(() => [
   { label: 'Mastered', value: c.value.mastered, cls: 'text-good' },
 ])
 
-const filtered = computed(() => filter.topics.length > 0 || filter.numbersOnly || filter.weakOnly)
+const topicsOpen = ref(false)
+
+const filtered = computed(() => filter.topics.length > 0 || filter.weakOnly)
 const scope = computed(() => {
   const parts: string[] = []
   parts.push(filter.topics.length ? `${filter.topics.length} topic${filter.topics.length === 1 ? '' : 's'}` : 'All topics')
-  if (filter.numbersOnly) parts.push('numbers only')
   if (filter.weakOnly) parts.push('weak cards')
   return parts.join(' · ')
+})
+const topicSummary = computed(() => {
+  const t = filter.topics
+  if (!t.length) return 'All topics'
+  return t.length <= 2 ? t.join(', ') : `${t.slice(0, 2).join(', ')} +${t.length - 2}`
 })
 
 function resetFilters() {
   filter.topics.splice(0)
-  filter.numbersOnly = false
   filter.weakOnly = false
 }
 </script>
@@ -99,13 +104,16 @@ function resetFilters() {
       <section class="flex flex-col gap-3">
         <h2 class="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-2">Filters</h2>
         <div class="tile divide-y divide-line">
-          <label class="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
-            <span>
-              <span class="block font-medium">Numbers only</span>
-              <span class="block text-[13px] text-ink-2">Limits, throughput, timeouts, retention</span>
+          <button class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left" @click="topicsOpen = true">
+            <span class="min-w-0">
+              <span class="block font-medium">Topics</span>
+              <span class="block truncate text-[13px] text-ink-2">{{ topicSummary }}</span>
             </span>
-            <input v-model="filter.numbersOnly" type="checkbox" class="switch" />
-          </label>
+            <span class="flex shrink-0 items-center gap-1 text-[13px] text-ink-3">
+              <span v-if="filter.topics.length" class="rounded-full bg-accent/12 px-2 py-0.5 font-medium text-accent tabular-nums">{{ filter.topics.length }}</span>
+              <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
           <label class="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
             <span>
               <span class="block font-medium">Weak cards</span>
@@ -121,7 +129,7 @@ function resetFilters() {
       </section>
     </div>
 
-    <TopicGroups />
+    <TopicGroups :open="topicsOpen" @close="topicsOpen = false" />
   </div>
 </template>
 

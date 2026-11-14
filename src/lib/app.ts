@@ -52,9 +52,9 @@ const FILTER_KEY = 'saa-cards:filter'
 function loadFilter(): Filter {
   try {
     const f = JSON.parse(localStorage.getItem(FILTER_KEY) ?? '')
-    return { topics: f.topics ?? [], numbersOnly: !!f.numbersOnly, weakOnly: !!f.weakOnly }
+    return { topics: f.topics ?? [], weakOnly: !!f.weakOnly }
   } catch {
-    return { topics: [], numbersOnly: false, weakOnly: false }
+    return { topics: [], weakOnly: false }
   }
 }
 

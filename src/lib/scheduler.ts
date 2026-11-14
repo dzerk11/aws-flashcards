@@ -65,7 +65,6 @@ export function isWeak(s: CardState | undefined): boolean {
 
 export function matches(card: Card, state: CardState | undefined, f: Filter): boolean {
   if (f.topics.length && !f.topics.includes(card.topic)) return false
-  if (f.numbersOnly && !card.tags.includes('numbers')) return false
   if (f.weakOnly && !isWeak(state)) return false
   return true
 }

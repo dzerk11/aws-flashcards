@@ -34,7 +34,6 @@ export interface Progress {
 
 export interface Filter {
   topics: string[]
-  numbersOnly: boolean
   weakOnly: boolean
 }
 

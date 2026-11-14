@@ -122,13 +122,12 @@ describe('nextRandom / nextAhead', () => {
 })
 
 describe('filters, counts, streak', () => {
-  it('filters by topic, numbers and weak', () => {
+  it('filters by topic and weak', () => {
     const cards = [card('a', { tags: ['numbers'] }), card('b', { topic: 'VPC' }), card('c')]
     let p = emptyProgress()
     p = record(p, 'c', false, NOW, 'srs')
-    expect(filterCards(cards, p, { topics: ['VPC'], numbersOnly: false, weakOnly: false }).map((c) => c.id)).toEqual(['b'])
-    expect(filterCards(cards, p, { topics: [], numbersOnly: true, weakOnly: false }).map((c) => c.id)).toEqual(['a'])
-    expect(filterCards(cards, p, { topics: [], numbersOnly: false, weakOnly: true }).map((c) => c.id)).toEqual(['c'])
+    expect(filterCards(cards, p, { topics: ['VPC'], weakOnly: false }).map((c) => c.id)).toEqual(['b'])
+    expect(filterCards(cards, p, { topics: [], weakOnly: true }).map((c) => c.id)).toEqual(['c'])
   })
 
   it('counts due / new / learning / mastered', () => {

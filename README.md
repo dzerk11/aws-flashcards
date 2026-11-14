@@ -26,7 +26,7 @@ Due cards come first (most overdue first), then new cards in chapter order. When
 
 **Random mode** draws uniformly from the filtered cards and avoids the last 10 it showed. A "Didn't know" in random mode also puts the card back to 10 minutes, so mistakes feed the SRS queue. A "Knew it" only updates the stats.
 
-**Filters** (Home): topics, *Numbers only* (limits, throughput, timeouts, retention) and *Weak cards* (missed at least as often as known).
+**Filters** (Home): *Topics* (opens a picker grouped by exam area) and *Weak cards* (missed at least as often as known).
 
 **Keys:** `Space` reveal · `←`/`J` didn't know · `→`/`K` knew it · `U` undo · `Esc` home. On a phone, swipe the revealed card right or left.
 
