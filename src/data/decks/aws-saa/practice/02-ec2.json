@@ -1,0 +1,116 @@
+{
+  "questions": [
+    {
+      "id": "pq-ec2-01",
+      "chapter": 2,
+      "q": "A company runs a stateless batch job that processes images from a queue. Jobs can be interrupted and retried, and the company wants the LOWEST compute cost. Which purchasing option should it use?",
+      "options": [
+        { "text": "On-Demand Instances", "why": "Wrong. They work, but cost the most." },
+        { "text": "Reserved Instances for 3 years", "why": "Wrong. A commitment suits steady workloads; this job can use cheaper interruptible capacity." },
+        { "text": "Spot Instances", "why": "Right. Up to 90% off, and the job tolerates interruptions because work goes back to the queue." },
+        { "text": "Dedicated Hosts", "why": "Wrong. They're the most expensive and are for licensing or compliance needs." }
+      ],
+      "answer": [2],
+      "src": "Guide p.19",
+      "cards": ["ec2-013", "ec2-016"]
+    },
+    {
+      "id": "pq-ec2-02",
+      "chapter": 2,
+      "q": "A company runs EC2 instances of several families across two Regions and plans to move part of the workload to AWS Fargate and Lambda next year. It wants the biggest discount that stays flexible across these changes. What should it buy?",
+      "options": [
+        { "text": "Standard Reserved Instances", "why": "Wrong. They're tied to an instance family and Region and don't cover Fargate or Lambda." },
+        { "text": "EC2 Instance Savings Plan", "why": "Wrong. It's tied to one instance family in one Region." },
+        { "text": "Compute Savings Plan", "why": "Right. It applies across families, Regions, Fargate and Lambda (up to 66% off)." },
+        { "text": "Capacity Reservations", "why": "Wrong. They reserve capacity at On-Demand prices, with no discount on their own." }
+      ],
+      "answer": [2],
+      "src": "Guide p.19",
+      "cards": ["ec2-015", "ec2-018"]
+    },
+    {
+      "id": "pq-ec2-03",
+      "chapter": 2,
+      "q": "A high-performance computing application needs the lowest possible network latency and highest throughput between its EC2 instances. What should a solutions architect use?",
+      "options": [
+        { "text": "A spread placement group across three AZs.", "why": "Wrong. Spreading increases latency; it's for isolating critical instances." },
+        { "text": "A cluster placement group in one AZ, with instances that support Elastic Fabric Adapter.", "why": "Right. Cluster groups pack instances close together in one AZ, and EFA gives the low-latency networking HPC needs." },
+        { "text": "A partition placement group.", "why": "Wrong. Partitions separate failure domains for big distributed systems like Kafka, not for lowest latency." },
+        { "text": "Instances in multiple Regions behind Global Accelerator.", "why": "Wrong. Distance adds latency." }
+      ],
+      "answer": [1],
+      "src": "Guide p.21",
+      "cards": ["ec2-023", "arc-011"]
+    },
+    {
+      "id": "pq-ec2-04",
+      "chapter": 2,
+      "q": "A database on EC2 needs 40,000 IOPS with consistent sub-millisecond latency on a single EBS volume. Which volume type should a solutions architect choose?",
+      "options": [
+        { "text": "gp2", "why": "Wrong. gp2 maxes out at 16,000 IOPS." },
+        { "text": "st1", "why": "Wrong. st1 is HDD for sequential throughput, not random IOPS, and can't be a boot volume." },
+        { "text": "io2 Block Express", "why": "Right. Provisioned IOPS SSD with consistent sub-millisecond latency, up to 256,000 IOPS." },
+        { "text": "sc1", "why": "Wrong. Cold HDD is the cheapest storage, for rarely accessed data." }
+      ],
+      "answer": [2],
+      "src": "Guide p.24",
+      "cards": ["ec2-033", "ec2-036"]
+    },
+    {
+      "id": "pq-ec2-05",
+      "chapter": 2,
+      "q": "A big data application on EC2 needs millions of IOPS of temporary scratch storage. The data is rebuilt from S3 if lost. Which storage is the best fit?",
+      "options": [
+        { "text": "EBS io2 Block Express", "why": "Wrong. It's very fast but costly, and the durability isn't needed for scratch data." },
+        { "text": "EC2 instance store", "why": "Right. Local NVMe disks give the highest IOPS at no extra cost, and losing them on stop is acceptable here." },
+        { "text": "Amazon EFS", "why": "Wrong. Network file storage can't reach millions of IOPS per instance." },
+        { "text": "Amazon S3", "why": "Wrong. S3 is object storage, not a block device for scratch I/O." }
+      ],
+      "answer": [1],
+      "src": "Guide p.25",
+      "cards": ["ec2-039", "ec2-043"]
+    },
+    {
+      "id": "pq-ec2-06",
+      "chapter": 2,
+      "q": "Several Linux EC2 instances in different Availability Zones must read and write the same files at the same time. Which storage should a solutions architect use?",
+      "options": [
+        { "text": "An EBS volume with Multi-Attach.", "why": "Wrong. Multi-Attach only works within one AZ, needs io1/io2, and a cluster-aware file system." },
+        { "text": "Amazon EFS.", "why": "Right. A managed NFS file system mounted by many instances across AZs." },
+        { "text": "Amazon FSx for Windows File Server.", "why": "Wrong. It's for Windows SMB shares." },
+        { "text": "Instance store volumes synced with rsync.", "why": "Wrong. It's fragile, and instance store data is lost when instances stop." }
+      ],
+      "answer": [1],
+      "src": "Guide p.25",
+      "cards": ["ec2-040", "ec2-043"]
+    },
+    {
+      "id": "pq-ec2-07",
+      "chapter": 2,
+      "q": "Administrators need shell access to EC2 instances in private subnets. Security requires no inbound ports open, no SSH keys, and a log of every session. What should a solutions architect use?",
+      "options": [
+        { "text": "A bastion host in a public subnet.", "why": "Wrong. It needs port 22 open and SSH keys." },
+        { "text": "EC2 Instance Connect.", "why": "Wrong. It removes long-lived keys but still needs port 22 open to the instance." },
+        { "text": "AWS Systems Manager Session Manager.", "why": "Right. The agent connects outbound, IAM controls access, and sessions can be logged to S3 or CloudWatch." },
+        { "text": "A Site-to-Site VPN.", "why": "Wrong. It provides network access, but you'd still need SSH and keys." }
+      ],
+      "answer": [2],
+      "src": "Guide p.15",
+      "cards": ["ec2-001", "ec2-046"]
+    },
+    {
+      "id": "pq-ec2-08",
+      "chapter": 2,
+      "q": "An application on EC2 is vulnerable to server-side request forgery (SSRF). The security team worries that attackers could use it to steal the instance role's credentials. What should a solutions architect do?",
+      "options": [
+        { "text": "Require IMDSv2 on the instances.", "why": "Right. IMDSv2 needs a session token obtained with a PUT request, which SSRF attacks that only send GET requests can't get." },
+        { "text": "Remove the IAM role and store access keys on the instance.", "why": "Wrong. Stored keys are easier to steal and never expire." },
+        { "text": "Block port 80 outbound in the security group.", "why": "Wrong. The metadata service is local and isn't affected by security groups." },
+        { "text": "Encrypt the EBS root volume.", "why": "Wrong. Encryption at rest doesn't protect the metadata service." }
+      ],
+      "answer": [0],
+      "src": "Guide p.17",
+      "cards": ["ec2-009"]
+    }
+  ]
+}

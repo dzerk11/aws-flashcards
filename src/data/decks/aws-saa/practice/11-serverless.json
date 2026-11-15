@@ -1,0 +1,103 @@
+{
+  "questions": [
+    {
+      "id": "pq-sls-01",
+      "chapter": 11,
+      "q": "A video processing job takes 45 minutes to run and is started when a file lands in S3. The company wants a serverless solution. What should a solutions architect use?",
+      "options": [
+        { "text": "An AWS Lambda function triggered by the S3 event.", "why": "Wrong. Lambda functions can run for at most 15 minutes." },
+        { "text": "An EventBridge rule on the S3 event that runs an ECS task on AWS Fargate.", "why": "Right. Fargate is serverless and has no time limit, and EventBridge can start the task directly." },
+        { "text": "An EC2 instance that polls the bucket.", "why": "Wrong. It isn't serverless and polling is wasteful." },
+        { "text": "AWS Step Functions Express workflow.", "why": "Wrong. Express workflows run for at most 5 minutes." }
+      ],
+      "answer": [1],
+      "src": "Guide p.73",
+      "cards": ["ctr-016", "ctr-015", "sls-002"]
+    },
+    {
+      "id": "pq-sls-02",
+      "chapter": 11,
+      "q": "A Java Lambda function behind API Gateway has slow cold starts that users notice. The company wants to reduce start-up latency with the LEAST cost. What should a solutions architect do?",
+      "options": [
+        { "text": "Enable Lambda SnapStart.", "why": "Right. SnapStart restores a snapshot of the initialised function, cutting start-up time at no extra cost for Java." },
+        { "text": "Configure provisioned concurrency for peak traffic all day.", "why": "Wrong. It removes cold starts, but you pay for warm environments around the clock." },
+        { "text": "Increase the function timeout.", "why": "Wrong. Timeout doesn't affect start-up time." },
+        { "text": "Move the function out of the VPC.", "why": "Wrong. VPC networking no longer adds noticeable cold start time." }
+      ],
+      "answer": [0],
+      "src": "Guide p.77",
+      "cards": ["sls-008"]
+    },
+    {
+      "id": "pq-sls-03",
+      "chapter": 11,
+      "q": "A Lambda function in a VPC's private subnet must call an external payment API on the internet and read from DynamoDB. It currently times out on both. What should a solutions architect do with the LEAST cost?",
+      "options": [
+        { "text": "Add a NAT gateway in a public subnet and route the private subnet's internet traffic to it.", "why": "Right. A Lambda function in a VPC has no public IP, so internet access goes through NAT." },
+        { "text": "Create a DynamoDB gateway endpoint for the VPC.", "why": "Right. It's free and gives private access to DynamoDB without NAT." },
+        { "text": "Assign an Elastic IP address to the Lambda function.", "why": "Wrong. Lambda functions can't have Elastic IPs." },
+        { "text": "Move the function to a public subnet.", "why": "Wrong. Lambda ENIs never get public IPs, even in a public subnet." },
+        { "text": "Increase the function's timeout to 15 minutes.", "why": "Wrong. The calls can't reach their targets; waiting longer doesn't help." }
+      ],
+      "answer": [0, 1],
+      "src": "Guide p.78",
+      "cards": ["sls-014", "vpc-035"]
+    },
+    {
+      "id": "pq-sls-04",
+      "chapter": 11,
+      "q": "A public REST API on API Gateway is overwhelmed by a few heavy clients. The company wants to give each client its own request quota and rate limit. What should a solutions architect use?",
+      "options": [
+        { "text": "Usage plans with API keys.", "why": "Right. Usage plans set per-client throttling and quotas, identified by API keys." },
+        { "text": "Lambda reserved concurrency.", "why": "Wrong. It caps the function's concurrency for everyone, not per client." },
+        { "text": "AWS Shield Advanced.", "why": "Wrong. Shield protects against DDoS; it doesn't manage per-client quotas." },
+        { "text": "An HTTP API instead of a REST API.", "why": "Wrong. HTTP APIs don't support usage plans." }
+      ],
+      "answer": [0],
+      "src": "Guide p.79",
+      "cards": ["sls-021", "sls-025"]
+    },
+    {
+      "id": "pq-sls-05",
+      "chapter": 11,
+      "q": "An order workflow coordinates several Lambda functions: payment, inventory and shipping, with retries, error handling and a wait for manual approval that can take days. What should a solutions architect use?",
+      "options": [
+        { "text": "AWS Step Functions Standard workflow.", "why": "Right. Standard workflows run up to a year, handle retries and errors, and support waiting for a callback." },
+        { "text": "AWS Step Functions Express workflow.", "why": "Wrong. Express workflows last at most 5 minutes." },
+        { "text": "Chain the functions by having each call the next.", "why": "Wrong. Error handling and waiting days would need custom code and the 15-minute limit applies." },
+        { "text": "An SQS queue between each function.", "why": "Wrong. Queues decouple steps but don't orchestrate a workflow with approvals." }
+      ],
+      "answer": [0],
+      "src": "Guide p.80",
+      "cards": ["sls-026"]
+    },
+    {
+      "id": "pq-sls-06",
+      "chapter": 11,
+      "q": "A Lambda function processes messages from an SQS queue. When a single message in a batch of 10 fails, all 10 are retried and processed again. How can the company retry only the failed message?",
+      "options": [
+        { "text": "Report partial batch failures (ReportBatchItemFailures) from the function.", "why": "Right. The function returns the IDs of the failed messages, so only those go back to the queue." },
+        { "text": "Set the batch size to 10,000.", "why": "Wrong. A bigger batch means even more reprocessing." },
+        { "text": "Use an SNS topic instead of SQS.", "why": "Wrong. It changes the design and loses buffering." },
+        { "text": "Reduce the queue's visibility timeout.", "why": "Wrong. Messages would reappear sooner, causing more duplicates." }
+      ],
+      "answer": [0],
+      "src": "Guide p.77",
+      "cards": ["sls-012"]
+    },
+    {
+      "id": "pq-sls-07",
+      "chapter": 11,
+      "q": "A mobile app needs user sign-up and sign-in with email and social logins, and its REST API on API Gateway must only accept signed-in users. What should a solutions architect use?",
+      "options": [
+        { "text": "An Amazon Cognito user pool, with a Cognito authorizer on API Gateway.", "why": "Right. User pools handle sign-up and social sign-in and issue tokens that API Gateway checks." },
+        { "text": "IAM users for each app user.", "why": "Wrong. IAM isn't built for app end users at scale." },
+        { "text": "A Lambda authorizer that checks a password stored in DynamoDB.", "why": "Wrong. You'd build and secure your own user directory, which Cognito already provides." },
+        { "text": "API keys in the mobile app.", "why": "Wrong. API keys identify clients for usage plans; they aren't user authentication." }
+      ],
+      "answer": [0],
+      "src": "Guide p.80",
+      "cards": ["sls-027", "sls-023", "sls-029"]
+    }
+  ]
+}

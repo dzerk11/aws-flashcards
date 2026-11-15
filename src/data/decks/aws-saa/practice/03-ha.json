@@ -1,0 +1,116 @@
+{
+  "questions": [
+    {
+      "id": "pq-ha-01",
+      "chapter": 3,
+      "q": "A company runs several microservices behind one load balancer. Requests to /api/orders must go to the orders service and requests to /api/users to the users service. Which load balancer should it use?",
+      "options": [
+        { "text": "Application Load Balancer with path-based routing rules.", "why": "Right. ALBs work at Layer 7 and route on the URL path, host and headers." },
+        { "text": "Network Load Balancer with two listeners.", "why": "Wrong. NLBs work at Layer 4 and can't read the URL path." },
+        { "text": "Gateway Load Balancer.", "why": "Wrong. GWLB sends traffic through security appliances; it doesn't route HTTP." },
+        { "text": "Two Route 53 weighted records.", "why": "Wrong. DNS can't route by URL path." }
+      ],
+      "answer": [0],
+      "src": "Guide p.28",
+      "cards": ["ha-002"]
+    },
+    {
+      "id": "pq-ha-02",
+      "chapter": 3,
+      "q": "An Auto Scaling group behind an ALB keeps instances whose web application has crashed. The instances stay in service and users see errors. What should a solutions architect do?",
+      "options": [
+        { "text": "Turn on ELB health checks for the Auto Scaling group.", "why": "Right. By default the ASG only uses EC2 status checks, which don't see a crashed app. ELB health checks do, so the ASG replaces those instances." },
+        { "text": "Increase the ASG's desired capacity.", "why": "Wrong. Broken instances would stay in service alongside the new ones." },
+        { "text": "Enable cross-zone load balancing.", "why": "Wrong. It spreads traffic evenly but doesn't detect broken instances." },
+        { "text": "Reduce the health check grace period to 0.", "why": "Wrong. Without a grace period, new instances may be killed before they finish booting." }
+      ],
+      "answer": [0],
+      "src": "Guide p.30",
+      "cards": ["ha-021"]
+    },
+    {
+      "id": "pq-ha-03",
+      "chapter": 3,
+      "q": "Customers must add the application's IP addresses to their firewall allow lists. The application uses TCP on a custom port and needs extreme performance. Which load balancer should a solutions architect choose?",
+      "options": [
+        { "text": "Application Load Balancer", "why": "Wrong. ALBs have no static IPs and only handle HTTP(S)." },
+        { "text": "Network Load Balancer with an Elastic IP per AZ", "why": "Right. NLBs handle any TCP/UDP traffic with very low latency and give one static IP per AZ." },
+        { "text": "Classic Load Balancer", "why": "Wrong. It's legacy and has no static IPs." },
+        { "text": "Gateway Load Balancer", "why": "Wrong. It's for inserting security appliances, not serving the application." }
+      ],
+      "answer": [1],
+      "src": "Guide p.29",
+      "cards": ["ha-006", "ha-004"]
+    },
+    {
+      "id": "pq-ha-04",
+      "chapter": 3,
+      "q": "A web application stores user sessions in memory on each EC2 instance. When the Auto Scaling group scales in, users are logged out. What should a solutions architect do so sessions survive scaling?",
+      "options": [
+        { "text": "Enable sticky sessions on the ALB.", "why": "Wrong. Stickiness keeps users on one instance, but sessions are still lost when that instance is terminated." },
+        { "text": "Store sessions in Amazon ElastiCache or DynamoDB.", "why": "Right. External session storage makes instances stateless, so any instance can serve any user." },
+        { "text": "Disable scale-in on the Auto Scaling group.", "why": "Wrong. It avoids the symptom but wastes money and sessions are still lost when instances fail." },
+        { "text": "Use larger instances so fewer are needed.", "why": "Wrong. Fewer instances doesn't make sessions survive a terminated one." }
+      ],
+      "answer": [1],
+      "src": "Guide p.29",
+      "cards": ["ha-010", "arc-002"]
+    },
+    {
+      "id": "pq-ha-05",
+      "chapter": 3,
+      "q": "An application's traffic rises sharply every weekday at 9 AM. The Auto Scaling group reacts too slowly, and users see slow responses for the first 15 minutes. What is the MOST effective fix?",
+      "options": [
+        { "text": "Add a scheduled scaling action that increases capacity just before 9 AM (or use predictive scaling).", "why": "Right. The load is predictable, so capacity can be ready before it arrives." },
+        { "text": "Lower the target tracking CPU target from 60% to 40%.", "why": "Wrong. It helps a little but still reacts after the load arrives." },
+        { "text": "Increase the cooldown period.", "why": "Wrong. A longer cooldown makes scaling even slower." },
+        { "text": "Switch to larger instance types.", "why": "Wrong. It costs more all day and doesn't address the timing." }
+      ],
+      "answer": [0],
+      "src": "Guide p.31",
+      "cards": ["ha-015"]
+    },
+    {
+      "id": "pq-ha-06",
+      "chapter": 3,
+      "q": "Instances in an Auto Scaling group must download configuration and register with an external system before receiving traffic, and must upload their logs to S3 before being terminated. What should a solutions architect use?",
+      "options": [
+        { "text": "Auto Scaling lifecycle hooks for launching and terminating.", "why": "Right. Hooks pause the instance in a wait state so custom actions can run before it serves or after it stops serving." },
+        { "text": "A longer deregistration delay on the target group.", "why": "Wrong. It lets requests finish but doesn't run setup or log uploads." },
+        { "text": "EC2 user data only.", "why": "Wrong. User data handles launch setup, but nothing runs at termination." },
+        { "text": "Termination protection on the instances.", "why": "Wrong. It doesn't apply to Auto Scaling scale-in, and doesn't upload logs." }
+      ],
+      "answer": [0],
+      "src": "Guide p.31",
+      "cards": ["ha-022"]
+    },
+    {
+      "id": "pq-ha-07",
+      "chapter": 3,
+      "q": "A team wants to release a new version of an application behind an ALB by sending 10% of traffic to it first, then gradually more, with instant rollback. What is the simplest way?",
+      "options": [
+        { "text": "Two target groups (old and new) with weighted forwarding in the ALB listener rule.", "why": "Right. Weights split traffic at the load balancer and can be changed or reverted instantly." },
+        { "text": "Route 53 weighted records pointing at two separate ALBs.", "why": "Wrong. It works, but DNS caching makes shifts and rollbacks slow." },
+        { "text": "An Auto Scaling instance refresh.", "why": "Wrong. It replaces instances gradually but can't hold a 10% split." },
+        { "text": "Sticky sessions on the ALB.", "why": "Wrong. Stickiness doesn't split traffic between versions." }
+      ],
+      "answer": [0],
+      "src": "Guide p.28",
+      "cards": ["ha-024"]
+    },
+    {
+      "id": "pq-ha-08",
+      "chapter": 3,
+      "q": "The security group of EC2 instances behind an ALB currently allows HTTP from 0.0.0.0/0. The security team wants instances to accept traffic only from the load balancer. What should a solutions architect do?",
+      "options": [
+        { "text": "Allow HTTP in the instances' security group only from the ALB's security group.", "why": "Right. Referencing the ALB's security group allows exactly the load balancer, even as its IPs change." },
+        { "text": "Allow HTTP only from the ALB's current IP addresses.", "why": "Wrong. ALB IPs change over time, so the rule would break." },
+        { "text": "Move the instances to a public subnet.", "why": "Wrong. That exposes them more, not less." },
+        { "text": "Add a NACL deny rule for 0.0.0.0/0.", "why": "Wrong. It would block the ALB's traffic and the responses too." }
+      ],
+      "answer": [0],
+      "src": "Guide p.29",
+      "cards": ["ha-009", "ec2-010"]
+    }
+  ]
+}
