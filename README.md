@@ -1,6 +1,6 @@
 # Flashcards
 
-A private flashcard app with spaced repetition and a random mode, for anything you're learning. Each subject is a **deck** with its own topics, progress and stats. The first deck is AWS Solutions Architect – Associate (SAA-C03): 516 cards built from the SAA-C03 Study Guide (slides v49, checked against the exam guide).
+A private flashcard app with spaced repetition and a random mode, for anything you're learning. Each subject is a **deck** with its own topics, progress and stats. The first deck is AWS Solutions Architect – Associate (SAA-C03): 524 cards built from the SAA-C03 Study Guide (slides v49, checked against the exam guide).
 
 Live at **https://flashcards.zattra.dev**, behind Google sign-in. Only the emails on the allowlist can get in.
 
@@ -30,7 +30,9 @@ Due cards come first (most overdue first), then new cards picked at random, weig
 
 **Filters** (Home): *Topics* (opens a picker, grouped if the deck defines groups) and *Weak cards* (missed at least as often as known). **Change deck** appears once there is more than one deck.
 
-**Keys:** `Space` reveal · `←`/`J` didn't know · `→`/`K` knew it · `U` undo · `Esc` home. On a phone, swipe the revealed card right or left.
+**On the flipped card:** the answer, a short **Why** (the reasoning, and how the exam tests it), and a button with the page it comes from (for example *Guide p.17*). The button opens that page of the study guide in a popup, with arrows for the neighbouring pages and tap to zoom.
+
+**Keys:** `Space` reveal · `←`/`J` didn't know · `→`/`K` knew it · `U` undo · `G` source page · `Esc` home. On a phone, swipe the revealed card right or left.
 
 ## Your progress
 
@@ -59,6 +61,7 @@ src/data/decks/french/
 - `subtitle` is optional.
 - `examDate` (for example `"2026-11-20T09:00:00"`) shows a countdown on the home screen.
 - `groups` (`[{ "name": "...", "chapters": [1, 3] }]`) groups topics in the picker.
+- `source` (`{ "label": "Guide", "pages": 151 }`) names the document cards cite as `"src": "Guide p.17"`, so the flipped card can show that page (see *Source pages* below).
 - `weights` (`{ "1": 3, "13": 1 }`, by chapter number, default 1) says how often a topic shows up in the exam. New cards in Study, and all cards in Random, are picked in proportion to their weight, so high-yield topics come first while the rest still appear. Cards due for review are never affected.
 
 A chapter file:
@@ -66,12 +69,24 @@ A chapter file:
 ```json
 { "chapter": 1, "topic": "Greetings", "cards": [
   { "id": "greet-001", "front": "Good evening", "back": "Bonsoir",
+    "why": "optional: the reasoning behind the answer",
     "note": "optional hint", "tags": [], "src": "optional source" }
   , { "id": "greet-002", "front": "...", "back": "...", "priority": "low" }
 ]}
 ```
 
 `"priority": "low"` marks a card that's rarely worth drilling: it's picked 70% less often. Card `id`s must be unique within a deck and must not change, because progress is keyed by them. Run `npm run deck:check` after editing: it validates every deck (schema, unique IDs, duplicate questions, groups) and prints the counts. Then `npm run deploy`.
+
+### Source pages
+
+The pages of a deck's source PDF are images in a **private** bucket, never in the app bundle or in git:
+
+```bash
+scripts/render-source.sh aws-saa ~/Downloads/AWS-SAA-C03-Study-Guide.pdf   # → sources/aws-saa/p001.png …
+npm run deploy                                                              # uploads sources/ to the bucket
+```
+
+The API serves them at `GET /api/source/{deck}/{page}` to signed-in users only. Locally, Vite serves the same URL from `sources/`.
 
 ## Architecture (AWS, eu-west-1)
 
@@ -83,7 +98,8 @@ Browser ── https://flashcards.zattra.dev ── CloudFront ─┬─ /*     
                                                                              ├─ GET /api/decks          (cards bundled in the Lambda)
                                                                              ├─ GET /api/progress/{deck}         → DynamoDB flashcards-progress
                                                                              ├─ POST /api/progress/{deck}/ops    (answers, undo, reset)
-                                                                             └─ PUT /api/progress/{deck}         (merge: import / migration)
+                                                                             ├─ PUT /api/progress/{deck}         (merge: import / migration)
+                                                                             └─ GET /api/source/{deck}/{page}    → S3 (private): source page images
 Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
          The pool's pre sign-up Lambda only lets allowlisted emails create an account;
          the API Lambda checks the email again.

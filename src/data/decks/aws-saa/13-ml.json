@@ -2,11 +2,11 @@
   "chapter": 13,
   "topic": "ML services",
   "cards": [
-    {"id": "ml-001", "front": "Image/video analysis, faces, content moderation?", "back": "Rekognition (with Augmented AI / A2I for human review).", "src": "Guide p.92"},
-    {"id": "ml-002", "front": "Speech to text (subtitles, call transcripts)? Text to speech?", "back": "Transcribe (can redact PII). Polly (lexicons, SSML).", "tags": ["vs"], "src": "Guide p.92"},
-    {"id": "ml-003", "front": "Chatbots / voice bots? Cloud contact center?", "back": "Lex. Connect.", "src": "Guide p.92"},
-    {"id": "ml-004", "front": "Sentiment, entities, key phrases in reviews or emails?", "back": "Comprehend (Comprehend Medical for clinical text / PHI).", "src": "Guide p.92"},
-    {"id": "ml-005", "front": "Extract text, forms, tables from scanned invoices or IDs?", "back": "Textract.", "src": "Guide p.92"},
-    {"id": "ml-006", "front": "Build, train and deploy your own models?", "back": "SageMaker AI.", "src": "Guide p.92"}
+    {"id": "ml-001", "front": "Image/video analysis, faces, content moderation?", "back": "Rekognition (with Augmented AI / A2I for human review).", "why": "Rekognition provides pre-trained vision models through an API, so you don't build your own. Augmented AI routes uncertain results to humans for review.", "src": "Guide p.92"},
+    {"id": "ml-002", "front": "Speech to text (subtitles, call transcripts)? Text to speech?", "back": "Transcribe (can redact PII). Polly (lexicons, SSML).", "why": "These are pre-built speech APIs. Match the direction: audio to text is Transcribe, text to audio is Polly.", "tags": ["vs"], "src": "Guide p.92"},
+    {"id": "ml-003", "front": "Chatbots / voice bots? Cloud contact center?", "back": "Lex. Connect.", "why": "Lex understands intents in text or speech (the technology behind Alexa). Connect is a full call centre that can use Lex bots.", "src": "Guide p.92"},
+    {"id": "ml-004", "front": "Sentiment, entities, key phrases in reviews or emails?", "back": "Comprehend (Comprehend Medical for clinical text / PHI).", "why": "Comprehend is natural language processing as a service, so you get sentiment and entities without training a model. The Medical variant knows clinical terms.", "src": "Guide p.92"},
+    {"id": "ml-005", "front": "Extract text, forms, tables from scanned invoices or IDs?", "back": "Textract.", "why": "Plain OCR only gives raw text. Textract also understands forms and tables, returning key-value pairs and cells.", "src": "Guide p.92"},
+    {"id": "ml-006", "front": "Build, train and deploy your own models?", "back": "SageMaker AI.", "why": "The other ML services are pre-trained APIs. When you need your own model trained on your data, SageMaker provides the platform.", "src": "Guide p.92"}
   ]
 }
