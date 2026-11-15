@@ -1,9 +1,14 @@
 // Flashcards API (Lambda behind an API Gateway HTTP API with a Cognito JWT authorizer).
 // CloudFront sends /api/* here, so the browser calls the same origin and needs no CORS.
 //
-//   GET /api/decks             every deck with its cards (cards are never in the public bundle)
-//   GET /api/progress/{deck}   the signed-in user's progress for one deck
-//   PUT /api/progress/{deck}   replace it (last write wins; the client merges before saving)
+// DynamoDB is the only home of a user's progress. Browsers never keep their own copy: they
+// send each answer as an operation and show what the server returns.
+//
+//   GET  /api/decks                 every deck with its cards (cards are never in the public bundle)
+//   GET  /api/progress/{deck}       the signed-in user's progress for one deck
+//   POST /api/progress/{deck}/ops   apply operations (answer, undo, reset); returns the new progress
+//   PUT  /api/progress/{deck}       merge a whole progress object in (import, or a one-time migration
+//                                   of an old browser copy); newest answer per card wins
 //
 // The authorizer has already checked the token's signature, expiry, issuer and audience.
 // The email allowlist is checked again here as defence in depth (the user pool is shared).
@@ -11,6 +16,7 @@ import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb'
+import { applyOps, emptyProgress, isProgress, mergeProgress } from './progress.mjs'
 
 const decks = JSON.parse(readFileSync(new URL('./decks.json', import.meta.url), 'utf8'))
 const decksGz = gzipSync(JSON.stringify(decks)).toString('base64')
@@ -23,13 +29,54 @@ const ALLOWED = (process.env.ALLOWED_EMAILS ?? '')
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean)
 // DynamoDB items are limited to 400 KB
-const MAX_PROGRESS_BYTES = 350_000
+const MAX_BYTES = 350_000
+const MAX_OPS = 500
 
 const json = (statusCode, body, headers = {}) => ({
   statusCode,
   headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
-  body: JSON.stringify(body),
+  body: typeof body === 'string' ? body : JSON.stringify(body),
 })
+
+function readBody(event) {
+  const raw = event.isBase64Encoded ? Buffer.from(event.body ?? '', 'base64').toString('utf8') : (event.body ?? '')
+  if (Buffer.byteLength(raw) > MAX_BYTES) return { error: json(413, { error: 'Request too large' }) }
+  try {
+    return { data: JSON.parse(raw) }
+  } catch {
+    return { error: json(400, { error: 'Invalid JSON' }) }
+  }
+}
+
+/**
+ * Read-modify-write with optimistic locking: two devices saving at the same moment
+ * never lose each other's changes. `change` receives { progress, applied } and mutates nothing.
+ */
+async function update(userId, deck, change) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { Item } = await ddb.send(new GetCommand({ TableName: TABLE, Key: { userId, deck }, ConsistentRead: true }))
+    const current = { progress: Item ? JSON.parse(Item.data) : emptyProgress(), applied: Item?.applied ?? [] }
+    const next = change(current)
+    const data = JSON.stringify(next.progress)
+    if (Buffer.byteLength(data) > MAX_BYTES) return json(413, { error: 'Progress too large' })
+    try {
+      await ddb.send(
+        new PutCommand({
+          TableName: TABLE,
+          Item: { userId, deck, data, applied: next.applied, updatedAt: new Date().toISOString() },
+          ...(Item
+            ? { ConditionExpression: 'updatedAt = :prev', ExpressionAttributeValues: { ':prev': Item.updatedAt } }
+            : { ConditionExpression: 'attribute_not_exists(userId)' }),
+        }),
+      )
+      return json(200, data)
+    } catch (e) {
+      if (e?.name !== 'ConditionalCheckFailedException') throw e
+      console.warn('Concurrent progress update, retrying', { deck, attempt })
+    }
+  }
+  return json(409, { error: 'Too many concurrent updates, try again' })
+}
 
 export const handler = async (event) => {
   const claims = event.requestContext?.authorizer?.jwt?.claims ?? {}
@@ -37,50 +84,41 @@ export const handler = async (event) => {
   if (!claims.sub || !ALLOWED.includes(email)) return json(403, { error: 'Forbidden' })
   const userId = String(claims.sub)
 
+  if (event.routeKey === 'GET /api/decks') {
+    const gzip = /\bgzip\b/.test(event.headers?.['accept-encoding'] ?? '')
+    if (!gzip) return json(200, decks)
+    return {
+      statusCode: 200,
+      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', 'cache-control': 'private, no-store' },
+      isBase64Encoded: true,
+      body: decksGz,
+    }
+  }
+
+  const deck = event.pathParameters?.deck
+  if (!deckIds.has(deck)) return json(404, { error: 'Unknown deck' })
+
   switch (event.routeKey) {
-    case 'GET /api/decks': {
-      const gzip = /\bgzip\b/.test(event.headers?.['accept-encoding'] ?? '')
-      if (!gzip) return json(200, decks)
-      return {
-        statusCode: 200,
-        headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', 'cache-control': 'private, no-store' },
-        isBase64Encoded: true,
-        body: decksGz,
-      }
+    case 'GET /api/progress/{deck}': {
+      const { Item } = await ddb.send(new GetCommand({ TableName: TABLE, Key: { userId, deck }, ConsistentRead: true }))
+      return json(200, Item?.data ?? JSON.stringify(emptyProgress()))
     }
 
-    case 'GET /api/progress/{deck}': {
-      const deck = event.pathParameters?.deck
-      if (!deckIds.has(deck)) return json(404, { error: 'Unknown deck' })
-      const { Item } = await ddb.send(new GetCommand({ TableName: TABLE, Key: { userId, deck } }))
-      return {
-        statusCode: 200,
-        headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-        body: Item?.data ?? JSON.stringify({ version: 1, cards: {}, days: {} }),
+    case 'POST /api/progress/{deck}/ops': {
+      const { data, error } = readBody(event)
+      if (error) return error
+      const ops = data?.ops
+      if (!Array.isArray(ops) || ops.length > MAX_OPS || !ops.every((o) => typeof o?.opId === 'string')) {
+        return json(400, { error: 'Expected { ops: [...] }' })
       }
+      return update(userId, deck, ({ progress, applied }) => applyOps(progress, applied, ops))
     }
 
     case 'PUT /api/progress/{deck}': {
-      const deck = event.pathParameters?.deck
-      if (!deckIds.has(deck)) return json(404, { error: 'Unknown deck' })
-      const raw = event.isBase64Encoded ? Buffer.from(event.body ?? '', 'base64').toString('utf8') : (event.body ?? '')
-      if (Buffer.byteLength(raw) > MAX_PROGRESS_BYTES) return json(413, { error: 'Progress too large' })
-      let data
-      try {
-        data = JSON.parse(raw)
-      } catch {
-        return json(400, { error: 'Invalid JSON' })
-      }
-      if (data?.version !== 1 || typeof data.cards !== 'object' || data.cards === null || typeof (data.days ?? {}) !== 'object') {
-        return json(400, { error: 'Not a progress object' })
-      }
-      await ddb.send(
-        new PutCommand({
-          TableName: TABLE,
-          Item: { userId, deck, data: JSON.stringify({ version: 1, cards: data.cards, days: data.days ?? {} }), updatedAt: new Date().toISOString() },
-        }),
-      )
-      return json(200, { ok: true })
+      const { data, error } = readBody(event)
+      if (error) return error
+      if (!isProgress(data)) return json(400, { error: 'Not a progress object' })
+      return update(userId, deck, ({ progress, applied }) => ({ progress: mergeProgress(progress, data), applied }))
     }
 
     default:

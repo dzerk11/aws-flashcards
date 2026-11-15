@@ -67,17 +67,28 @@ export async function logout() {
     `&logout_uri=${encodeURIComponent(`${location.origin}/`)}`
 }
 
+let cachedToken: { token: string; expiresAt: number } | undefined
+
 /** The API's JWT authorizer checks the ID token: unlike the access token it carries the email. */
 export async function getIdToken(forceRefresh = false): Promise<string | undefined> {
   if (!userManager) return undefined
   let user = await userManager.getUser()
   if (!user) return undefined
-  if (forceRefresh || user.expired) {
+  // Refresh a little early so the token can't expire on its way to the API
+  const expiresSoon = (user.expires_in ?? 0) < 60
+  if (forceRefresh || user.expired || expiresSoon) {
     try {
       user = await userManager.signinSilent()
-    } catch {
-      return undefined
+    } catch (e) {
+      console.warn('Token refresh failed', e)
+      if (!user || user.expired) return undefined
     }
   }
+  if (user?.id_token) cachedToken = { token: user.id_token, expiresAt: (user.expires_at ?? 0) * 1000 }
   return user?.id_token
+}
+
+/** The last ID token, if still valid. Synchronous, for saving while the page closes. */
+export function cachedIdToken(): string | undefined {
+  return cachedToken && cachedToken.expiresAt - Date.now() > 10_000 ? cachedToken.token : undefined
 }

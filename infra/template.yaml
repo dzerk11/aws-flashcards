@@ -153,6 +153,15 @@ Resources:
       AuthorizerId: !Ref JwtAuthorizer
       Target: !Sub 'integrations/${ApiIntegration}'
 
+  RouteProgressOps:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /api/progress/{deck}/ops
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${ApiIntegration}'
+
   RoutePutProgress:
     Type: AWS::ApiGatewayV2::Route
     Properties:

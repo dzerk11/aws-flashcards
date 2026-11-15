@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { route, go } from '@/lib/router'
-import { deck, devMode, errorMessage, init, status, timeOffset } from '@/lib/app'
+import { deck, devMode, errorMessage, init, pendingCount, status, syncNow, syncState, timeOffset } from '@/lib/app'
 import { authEnabled, login, logout, userEmail } from '@/lib/auth'
 import { HOUR, MINUTE } from '@/lib/scheduler'
 import HomeView from '@/views/HomeView.vue'
@@ -11,6 +11,13 @@ import StatsView from '@/views/StatsView.vue'
 const tab = computed(() => (route.value === 'stats' ? 'stats' : 'home'))
 const offsetLabel = computed(() => `${Math.round(timeOffset.value / MINUTE)} min`)
 const menuOpen = ref(false)
+const syncTitle = computed(() =>
+  syncState.value === 'synced'
+    ? 'All answers saved to your account'
+    : syncState.value === 'syncing'
+      ? 'Saving to your account…'
+      : `${pendingCount.value} answer${pendingCount.value === 1 ? '' : 's'} not saved yet. They are kept in this browser and resent automatically; click to retry now.`,
+)
 const denied = ref(false)
 
 onMounted(async () => {
@@ -44,6 +51,22 @@ onMounted(async () => {
             {{ t === 'home' ? 'Study' : 'Stats' }}
           </button>
         </nav>
+        <button
+          v-if="authEnabled"
+          class="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition"
+          :class="syncState === 'error' ? 'bg-warn/15 text-warn' : 'text-ink-3 hover:text-ink-2'"
+          :title="syncTitle"
+          :aria-label="syncTitle"
+          @click="syncNow"
+        >
+          <span
+            class="h-2 w-2 rounded-full"
+            :class="syncState === 'synced' ? 'bg-good' : syncState === 'syncing' ? 'animate-pulse bg-accent' : 'bg-warn'"
+          />
+          <span :class="syncState === 'error' ? '' : 'hidden sm:inline'">
+            {{ syncState === 'synced' ? 'Saved' : syncState === 'syncing' ? 'Saving…' : `${pendingCount} not saved` }}
+          </span>
+        </button>
         <div v-if="authEnabled" class="relative">
           <button
             class="grid h-8 w-8 place-items-center rounded-full bg-surface-2 text-[13px] font-semibold uppercase text-ink-2 hover:text-ink"

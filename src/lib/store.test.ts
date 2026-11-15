@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeProgress, parseProgress } from './store'
+import { applyOpsLocally, mergeProgress, parseProgress, type Op } from './store'
 import { emptyProgress, record } from './scheduler'
 
 describe('parseProgress', () => {
@@ -31,5 +31,33 @@ describe('mergeProgress', () => {
     const b = record(emptyProgress(), 'z', false, T, 'srs')
     expect(Object.values(mergeProgress(a, b).days)).toEqual([{ right: 2, wrong: 1 }])
     expect(mergeProgress(a, b)).toEqual(mergeProgress(b, a))
+  })
+})
+
+describe('applyOpsLocally (mirrors the server rules)', () => {
+  const T = new Date(2026, 10, 15, 9).getTime()
+  const answered = (id: string, knew: boolean, at: number): Op => {
+    const p = record(emptyProgress(), id, knew, at, 'srs')
+    return { kind: 'answer', opId: `${id}-${at}`, cardId: id, state: p.cards[id], day: '2026-11-15', knew }
+  }
+
+  it('adds pending answers on top of the server copy', () => {
+    const server = record(emptyProgress(), 'a', true, T, 'srs')
+    const view = applyOpsLocally(server, [answered('b', false, T + 1)])
+    expect(Object.keys(view.cards).sort()).toEqual(['a', 'b'])
+    expect(view.days['2026-11-15']).toEqual({ right: 1, wrong: 1 })
+  })
+
+  it('keeps a newer server answer over an older pending one', () => {
+    const server = record(emptyProgress(), 'a', true, T + 100, 'srs')
+    expect(applyOpsLocally(server, [answered('a', false, T)]).cards.a.lastAt).toBe(T + 100)
+  })
+
+  it('undo restores, reset clears', () => {
+    const a = answered('a', true, T)
+    const undone = applyOpsLocally(emptyProgress(), [a, { kind: 'undo', opId: 'u', cardId: 'a', state: null, day: a.day, knew: true }])
+    expect(undone.cards).toEqual({})
+    expect(undone.days['2026-11-15']).toEqual({ right: 0, wrong: 0 })
+    expect(applyOpsLocally(record(emptyProgress(), 'x', true, T, 'srs'), [{ kind: 'reset', opId: 'r' }])).toEqual(emptyProgress())
   })
 })

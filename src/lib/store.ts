@@ -1,68 +1,289 @@
+import { ref } from 'vue'
 import type { CardState, Progress } from '@/types'
 import { emptyProgress } from './scheduler'
 import { api } from './api'
+import { cachedIdToken } from './auth'
 
-/**
- * Where a deck's progress lives. LocalStorageStore keeps it in this browser;
- * ApiStore syncs it through API Gateway → Lambda → DynamoDB and keeps a local copy.
- */
+/** One change to a deck's progress. The cloud store sends these to the server instead of whole copies. */
+export type Op =
+  | { kind: 'answer'; opId: string; cardId: string; state: CardState; day: string; knew: boolean }
+  | { kind: 'undo'; opId: string; cardId: string; state: CardState | null; day: string; knew: boolean }
+  | { kind: 'reset'; opId: string }
+
 export interface ProgressStore {
   load(deckId: string): Promise<Progress>
-  save(deckId: string, p: Progress): Promise<void>
+  /** `progress` already includes the change; `op` describes it. */
+  commit(deckId: string, progress: Progress, op: Op): void
+  /** Merges an exported file into the stored progress and returns the result. */
+  importMerge(deckId: string, p: Progress): Promise<Progress>
+  /** Sends anything pending now. */
+  retry(): void
 }
 
-const key = (deckId: string) => `flashcards:progress:${deckId}`
+export type SyncState = 'synced' | 'syncing' | 'error'
+/** Shown in the header. */
+export const syncState = ref<SyncState>('synced')
+/** Answers given but not yet confirmed by the server. */
+export const pendingCount = ref(0)
+
+const localKey = (deckId: string) => `flashcards:progress:${deckId}`
 /** Progress saved before the app supported several decks (it was all AWS SAA). */
 const LEGACY_KEY = 'saa-cards:progress:v1'
 const LEGACY_DECK = 'aws-saa'
 
-export class LocalStorageStore implements ProgressStore {
+function read(k: string): string | null {
+  try {
+    return localStorage.getItem(k)
+  } catch {
+    return null
+  }
+}
+function write(k: string, v: string | null) {
+  try {
+    if (v === null) localStorage.removeItem(k)
+    else localStorage.setItem(k, v)
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Local dev (no sign-in): progress lives in this browser only.                */
+/* -------------------------------------------------------------------------- */
+
+export class LocalStore implements ProgressStore {
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private pending: { deckId: string; progress: Progress } | undefined
+
+  constructor() {
+    addEventListener('pagehide', () => this.flush())
+  }
+
   async load(deckId: string): Promise<Progress> {
+    this.flush()
+    const raw = read(localKey(deckId)) ?? (deckId === LEGACY_DECK ? read(LEGACY_KEY) : null)
     try {
-      const raw = localStorage.getItem(key(deckId)) ?? (deckId === LEGACY_DECK ? localStorage.getItem(LEGACY_KEY) : null)
       return raw ? parseProgress(raw) : emptyProgress()
     } catch {
       return emptyProgress()
     }
   }
 
-  async save(deckId: string, p: Progress): Promise<void> {
-    try {
-      localStorage.setItem(key(deckId), JSON.stringify(p))
-      if (deckId === LEGACY_DECK) localStorage.removeItem(LEGACY_KEY)
-    } catch {
-      // Storage full or blocked: progress stays in memory for this tab.
-    }
+  commit(deckId: string, progress: Progress): void {
+    this.pending = { deckId, progress }
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.flush(), 250)
   }
-}
 
-export class ApiStore implements ProgressStore {
-  private local = new LocalStorageStore()
-
-  async load(deckId: string): Promise<Progress> {
-    const local = await this.local.load(deckId)
-    let remote = emptyProgress()
-    try {
-      const res = await api(`/api/progress/${encodeURIComponent(deckId)}`)
-      if (res.ok) remote = parseProgress(await res.text())
-    } catch (e) {
-      console.warn('Could not load synced progress, using this browser’s copy', e)
-      return local
-    }
-    const merged = mergeProgress(local, remote)
-    await this.local.save(deckId, merged)
+  async importMerge(deckId: string, p: Progress): Promise<Progress> {
+    const merged = mergeProgress(await this.load(deckId), p)
+    write(localKey(deckId), JSON.stringify(merged))
     return merged
   }
 
-  async save(deckId: string, p: Progress): Promise<void> {
-    await this.local.save(deckId, p)
+  retry(): void {
+    this.flush()
+  }
+
+  private flush() {
+    clearTimeout(this.timer)
+    if (!this.pending) return
+    write(localKey(this.pending.deckId), JSON.stringify(this.pending.progress))
+    this.pending = undefined
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Production: the server (DynamoDB) is the only copy of the progress.         */
+/* -------------------------------------------------------------------------- */
+
+const outboxKey = (deckId: string) => `flashcards:outbox:${deckId}`
+
+/**
+ * The browser keeps no copy of the progress, only an outbox of answers the server hasn't
+ * confirmed yet. Answers are sent within a moment; if that fails (offline, flaky network)
+ * they stay in the outbox and are resent on focus, when back online, and every 30 seconds.
+ * The server ignores operations it has already applied, so resending is always safe.
+ */
+export class CloudStore implements ProgressStore {
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private inFlight = new Map<string, Promise<void>>()
+  private again = new Set<string>()
+
+  /** Called with the server's latest view (plus any still-pending answers) after each sync. */
+  private onRemote: (deckId: string, p: Progress) => void
+
+  constructor(onRemote: (deckId: string, p: Progress) => void) {
+    this.onRemote = onRemote
+    const retry = () => this.retry()
+    addEventListener('online', retry)
+    addEventListener('focus', retry)
+    setInterval(retry, 30_000)
+    addEventListener('pagehide', () => this.sendOnExit())
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.sendOnExit()
+    })
+    this.updateCounts()
+  }
+
+  async load(deckId: string): Promise<Progress> {
+    await this.migrateLocalCopy(deckId)
+    const res = await api(`/api/progress/${encodeURIComponent(deckId)}`)
+    if (!res.ok) throw new Error(`Could not load your progress (${res.status})`)
+    const server = parseProgress(await res.text())
+    const view = applyOpsLocally(server, this.outbox(deckId))
+    if (this.outbox(deckId).length) void this.send(deckId)
+    return view
+  }
+
+  commit(deckId: string, _progress: Progress, op: Op): void {
+    this.setOutbox(deckId, [...this.outbox(deckId), op])
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => void this.send(deckId), 300)
+  }
+
+  async importMerge(deckId: string, p: Progress): Promise<Progress> {
+    await this.send(deckId)
+    const res = await api(`/api/progress/${encodeURIComponent(deckId)}`, { method: 'PUT', body: JSON.stringify(p) })
+    if (!res.ok) throw new Error(`The server refused the import (${res.status})`)
+    return applyOpsLocally(parseProgress(await res.text()), this.outbox(deckId))
+  }
+
+  retry(): void {
+    for (const deckId of this.decksWithOutbox()) void this.send(deckId)
+  }
+
+  private async send(deckId: string): Promise<void> {
+    const running = this.inFlight.get(deckId)
+    if (running) {
+      this.again.add(deckId)
+      return running
+    }
+    const run = (async () => {
+      const ops = this.outbox(deckId).slice(0, 500)
+      if (!ops.length) return this.updateCounts()
+      syncState.value = 'syncing'
+      try {
+        const res = await api(`/api/progress/${encodeURIComponent(deckId)}/ops`, { method: 'POST', body: JSON.stringify({ ops }) })
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text().catch(() => '')}`)
+        const server = parseProgress(await res.text())
+        const sent = new Set(ops.map((o) => o.opId))
+        const left = this.outbox(deckId).filter((o) => !sent.has(o.opId))
+        this.setOutbox(deckId, left)
+        this.onRemote(deckId, applyOpsLocally(server, left))
+        if (left.length) this.again.add(deckId)
+      } catch (e) {
+        console.warn('Could not save answers; they are kept and will be resent', e)
+        syncState.value = 'error'
+      }
+    })()
+    this.inFlight.set(deckId, run)
     try {
-      await api(`/api/progress/${encodeURIComponent(deckId)}`, { method: 'PUT', body: JSON.stringify(p), keepalive: true })
-    } catch (e) {
-      // The local copy is kept; the next save or load sends it again.
-      console.warn('Could not sync progress', e)
+      await run
+    } finally {
+      this.inFlight.delete(deckId)
+    }
+    if (this.again.delete(deckId) && syncState.value !== 'error') await this.send(deckId)
+    else this.updateCounts()
+  }
+
+  /** The page is closing or hidden: send pending answers without awaiting anything first. */
+  private sendOnExit() {
+    const token = cachedIdToken()
+    if (!token) return
+    for (const deckId of this.decksWithOutbox()) {
+      const body = JSON.stringify({ ops: this.outbox(deckId).slice(0, 500) })
+      if (body.length > 60_000) continue // keepalive bodies are capped at 64 KB; sent on the next visit
+      fetch(`/api/progress/${encodeURIComponent(deckId)}/ops`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body,
+      }).catch(() => {})
+      // The outbox is kept: if this request did land, resending later is harmless (same opIds).
     }
   }
+
+  /** One time: a copy of the progress saved by the earlier version of the app is merged into the server and removed. */
+  private async migrateLocalCopy(deckId: string) {
+    const keys = [localKey(deckId), ...(deckId === LEGACY_DECK ? [LEGACY_KEY] : [])]
+    for (const k of keys) {
+      const raw = read(k)
+      if (!raw) continue
+      let p: Progress
+      try {
+        p = parseProgress(raw)
+      } catch {
+        write(k, null)
+        continue
+      }
+      const res = await api(`/api/progress/${encodeURIComponent(deckId)}`, { method: 'PUT', body: JSON.stringify(p) })
+      if (!res.ok) throw new Error(`Could not move this browser’s saved progress to your account (${res.status})`)
+      write(k, null)
+    }
+    write(`flashcards:unsynced:${deckId}`, null)
+  }
+
+  private outbox(deckId: string): Op[] {
+    try {
+      return JSON.parse(read(outboxKey(deckId)) ?? '[]')
+    } catch {
+      return []
+    }
+  }
+
+  private setOutbox(deckId: string, ops: Op[]) {
+    write(outboxKey(deckId), ops.length ? JSON.stringify(ops) : null)
+    this.updateCounts()
+  }
+
+  private decksWithOutbox(): string[] {
+    const out: string[] = []
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)
+        if (k?.startsWith('flashcards:outbox:')) out.push(k.slice('flashcards:outbox:'.length))
+      }
+    } catch {
+      /* ignore */
+    }
+    return out
+  }
+
+  private updateCounts() {
+    pendingCount.value = this.decksWithOutbox().reduce((n, d) => n + this.outbox(d).length, 0)
+    if (!pendingCount.value) syncState.value = 'synced'
+  }
+}
+
+/**
+ * Shows pending answers on top of the server's progress, using the same rules as the server
+ * (api/progress.mjs): the newest answer per card wins, days count each answer once.
+ */
+export function applyOpsLocally(progress: Progress, ops: Op[]): Progress {
+  const cards = { ...progress.cards }
+  const days = { ...progress.days }
+  const bump = (day: string, knew: boolean, by: number) => {
+    const d = { ...(days[day] ?? { right: 0, wrong: 0 }) }
+    if (knew) d.right = Math.max(0, d.right + by)
+    else d.wrong = Math.max(0, d.wrong + by)
+    days[day] = d
+  }
+  for (const op of ops) {
+    if (op.kind === 'answer') {
+      const mine = cards[op.cardId]
+      if (!mine || op.state.lastAt >= mine.lastAt) cards[op.cardId] = op.state
+      bump(op.day, op.knew, 1)
+    } else if (op.kind === 'undo') {
+      if (op.state === null) delete cards[op.cardId]
+      else cards[op.cardId] = op.state
+      bump(op.day, op.knew, -1)
+    } else {
+      for (const k of Object.keys(cards)) delete cards[k]
+      for (const k of Object.keys(days)) delete days[k]
+    }
+  }
+  return { version: 1, cards, days }
 }
 
 /** Parses and sanity-checks a progress file. Throws on bad input. */

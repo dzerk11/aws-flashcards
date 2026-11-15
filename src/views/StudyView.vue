@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { Card, Mode, Progress } from '@/types'
-import { answerCard, cards, filter, now, progress, setProgress, tick } from '@/lib/app'
+import type { Card, Mode } from '@/types'
+import { answerCard, cards, filter, now, progress, tick, undoAnswer, type UndoEntry } from '@/lib/app'
 import { counts, filterCards, nextAhead, nextRandom, nextSrs } from '@/lib/scheduler'
 import { go } from '@/lib/router'
 import FlashCard from '@/components/FlashCard.vue'
@@ -16,7 +16,7 @@ const nextDueAt = ref<number | null>(null)
 const recent: string[] = []
 const done = ref(0)
 const right = ref(0)
-let undoStack: { progress: Progress; card: Card; knew: boolean }[] = []
+let undoStack: { entry: UndoEntry; card: Card; knew: boolean }[] = []
 
 function pick() {
   flipped.value = false
@@ -42,8 +42,8 @@ function pick() {
 function answer(knew: boolean) {
   const c = current.value
   if (!c || !flipped.value) return
-  undoStack = [...undoStack.slice(-19), { progress: progress.value, card: c, knew }]
-  answerCard(c.id, knew, props.mode === 'random' || ahead.value ? 'random' : 'srs')
+  const entry = answerCard(c.id, knew, props.mode === 'random' || ahead.value ? 'random' : 'srs')
+  if (entry) undoStack = [...undoStack.slice(-19), { entry, card: c, knew }]
   done.value++
   if (knew) right.value++
   recent.push(c.id)
@@ -54,7 +54,7 @@ function answer(knew: boolean) {
 function undo() {
   const last = undoStack.pop()
   if (!last) return
-  setProgress(last.progress)
+  undoAnswer(last.entry)
   done.value--
   if (last.knew) right.value--
   recent.pop()

@@ -37,9 +37,9 @@ POOL_DOMAIN=$(aws cognito-idp describe-user-pool --user-pool-id "$USER_POOL_ID" 
 step "Uploading the API code with the decks"
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
-cp api/index.mjs "$BUILD/"
+cp api/index.mjs api/progress.mjs "$BUILD/"
 node scripts/build-decks.mjs "$BUILD/decks.json"
-(cd "$BUILD" && zip -q -r function.zip index.mjs decks.json)
+(cd "$BUILD" && zip -q -r function.zip index.mjs progress.mjs decks.json)
 aws lambda update-function-code --function-name "$FUNCTION" --zip-file "fileb://$BUILD/function.zip" --query 'CodeSize' --output text
 aws lambda wait function-updated-v2 --function-name "$FUNCTION"
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { cards, deck, now, progress, setProgress, tick } from '@/lib/app'
-import { DAY, MASTERED_STEP, dayKey, emptyProgress, streak } from '@/lib/scheduler'
+import { cards, deck, importProgress as importInto, now, progress, resetProgress, tick } from '@/lib/app'
+import { DAY, MASTERED_STEP, dayKey, streak } from '@/lib/scheduler'
 import { downloadProgress, parseProgress } from '@/lib/store'
 
 const message = ref('')
@@ -79,7 +79,7 @@ async function importProgress(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
-    setProgress(parseProgress(await file.text()))
+    await importInto(parseProgress(await file.text()))
     message.value = `Imported progress for ${Object.keys(progress.value.cards).length} cards.`
   } catch (err) {
     message.value = `Import failed: ${(err as Error).message}`
@@ -89,7 +89,7 @@ async function importProgress(e: Event) {
 
 function reset() {
   if (!confirm('Reset all progress? Export first if you want a backup. This cannot be undone.')) return
-  setProgress(emptyProgress())
+  resetProgress()
   message.value = 'Progress reset.'
 }
 

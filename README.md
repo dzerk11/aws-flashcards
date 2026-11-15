@@ -34,7 +34,14 @@ Due cards come first (most overdue first), then new cards in random order, so to
 
 ## Your progress
 
-Progress is kept per deck. On the live site it syncs through the API to DynamoDB, so your phone and laptop share it, with a copy in the browser as a fallback. When two devices disagree, each card keeps its most recent answer. Locally it lives only in the browser (`flashcards:progress:<deck>`). **Stats → Export / Import** backs up the current deck.
+On the live site **the server is the only copy of your progress** (DynamoDB). The browser never keeps its own copy, so devices can't drift apart:
+
+- Each answer is sent as a small operation (`answer`, `undo` or `reset`, each with a unique ID) to `POST /api/progress/{deck}/ops`. The server applies it and returns the new progress, which the app shows.
+- Answers that haven't reached the server yet wait in a small **outbox** in the browser (`flashcards:outbox:<deck>`). They're resent automatically (on focus, when back online, every 30 s) and removed once the server confirms them. The server ignores operation IDs it has already applied, so resending is always safe.
+- Answers from several devices add up: the newest answer per card wins, and the day counts include every answer once.
+- The header shows **Saved**, **Saving…** or **N not saved**; click it to retry.
+
+**Stats → Export** downloads the current deck's progress; **Import** merges a file into your account. Locally (`npm run dev`, no sign-in) progress lives only in the browser.
 
 ## Decks and cards
 
@@ -72,7 +79,9 @@ Browser ── https://flashcards.zattra.dev ── CloudFront ─┬─ /*     
                                                                        └─ JWT authorizer (Cognito)
                                                                        └─ Lambda flashcards-api
                                                                              ├─ GET /api/decks          (cards bundled in the Lambda)
-                                                                             └─ GET|PUT /api/progress/{deck} → DynamoDB flashcards-progress
+                                                                             ├─ GET /api/progress/{deck}         → DynamoDB flashcards-progress
+                                                                             ├─ POST /api/progress/{deck}/ops    (answers, undo, reset)
+                                                                             └─ PUT /api/progress/{deck}         (merge: import / migration)
 Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
          The pool's pre sign-up Lambda only lets allowlisted emails create an account;
          the API Lambda checks the email again.
@@ -86,7 +95,7 @@ Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server (no sign-in, local decks) |
-| `npm test` | Unit tests (Vitest) |
+| `npm test` | Unit tests (Vitest for the app, `node --test` for the API logic) |
 | `npm run deck:check` | Validate the decks |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run deploy` | Deploy everything: stack, API code + decks, web app, cache invalidation |
