@@ -5,6 +5,7 @@ import { answerCard, cards, filter, now, progress, tick, undoAnswer, type UndoEn
 import { counts, filterCards, nextAhead, nextRandom, nextSrs } from '@/lib/scheduler'
 import { go } from '@/lib/router'
 import FlashCard from '@/components/FlashCard.vue'
+import DeckProgress from '@/components/DeckProgress.vue'
 
 const props = defineProps<{ mode: Mode }>()
 
@@ -72,11 +73,6 @@ const remaining = computed(() => {
   const c = counts(pool.value, progress.value, now())
   return { due: c.due, fresh: c.fresh }
 })
-const progressPct = computed(() => {
-  if (props.mode === 'random') return 0
-  const left = remaining.value.due + remaining.value.fresh
-  return done.value + left ? (done.value / (done.value + left)) * 100 : 100
-})
 const waitLabel = computed(() => {
   void tick.value
   if (nextDueAt.value === null) return null
@@ -127,9 +123,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
       </span>
     </div>
 
-    <div v-if="mode === 'srs'" class="mb-6 h-1 overflow-hidden rounded-full bg-surface-2">
-      <div class="h-full rounded-full bg-accent transition-all duration-500" :style="{ width: `${progressPct}%` }" />
-    </div>
+    <DeckProgress class="mb-6" />
 
     <template v-if="current">
       <FlashCard

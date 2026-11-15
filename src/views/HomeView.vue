@@ -5,6 +5,7 @@ import { counts, dayKey, filterCards, nextSrs, streak } from '@/lib/scheduler'
 import { go } from '@/lib/router'
 import TopicGroups from '@/components/TopicGroups.vue'
 import DeckPicker from '@/components/DeckPicker.vue'
+import DeckProgress from '@/components/DeckProgress.vue'
 
 const pool = computed(() => filterCards(cards.value, progress.value, filter))
 const c = computed(() => {
@@ -98,6 +99,8 @@ function resetFilters() {
             <div class="text-[12px] text-ink-2 sm:text-[13px]">{{ m.label }}</div>
           </div>
         </div>
+
+        <DeckProgress :legend="false" />
 
         <div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
           <button class="btn-primary h-14 text-[17px]" :disabled="!pool.length" @click="go('study')">
