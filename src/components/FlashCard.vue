@@ -84,8 +84,14 @@ const swipeTint = computed(() =>
           <span class="min-w-0 truncate">{{ card.front }}</span>
           <span v-if="card.src && !sourcePage" class="shrink-0 text-ink-3">{{ card.src }}</span>
         </div>
-        <p class="my-auto whitespace-pre-line py-6 text-center text-[20px] font-medium leading-relaxed text-balance sm:text-[22px] lg:text-[26px]">
+        <p
+          class="my-auto whitespace-pre-line text-center text-[20px] font-medium leading-relaxed text-balance sm:text-[22px] lg:text-[26px]"
+          :class="card.why ? 'pt-6 pb-4' : 'py-6'"
+        >
           {{ card.back }}
+        </p>
+        <p v-if="card.why" class="mb-3 text-[15px] leading-relaxed text-ink-2 lg:text-[16px]">
+          <span class="font-semibold text-accent">Why · </span>{{ card.why }}
         </p>
         <p v-if="card.note" class="rounded-2xl bg-surface-2 px-4 py-3 text-[14px] leading-relaxed text-ink-2 lg:text-[15px]">
           <span class="font-semibold text-ink">Exam · </span>{{ card.note }}
