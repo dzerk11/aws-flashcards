@@ -16,7 +16,6 @@ const ahead = ref(false)
 const nextDueAt = ref<number | null>(null)
 const recent: string[] = []
 const done = ref(0)
-const right = ref(0)
 let undoStack: { entry: UndoEntry; card: Card; knew: boolean }[] = []
 
 function pick() {
@@ -46,7 +45,6 @@ function answer(knew: boolean) {
   const entry = answerCard(c.id, knew, props.mode === 'random' || ahead.value ? 'random' : 'srs')
   if (entry) undoStack = [...undoStack.slice(-19), { entry, card: c, knew }]
   done.value++
-  if (knew) right.value++
   recent.push(c.id)
   if (recent.length > 10) recent.shift()
   pick()
@@ -57,7 +55,6 @@ function undo() {
   if (!last) return
   undoAnswer(last.entry)
   done.value--
-  if (last.knew) right.value--
   recent.pop()
   current.value = last.card
   flipped.value = true
@@ -147,10 +144,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
         <button v-else class="btn-primary col-span-2 h-14" @click="flipped = true">Show answer</button>
       </div>
 
-      <div class="mt-5 flex items-center justify-between text-[13px] text-ink-3">
-        <span class="tabular-nums">
-          Session: {{ done }} · {{ done ? Math.round((right / done) * 100) : 0 }}% known
-        </span>
+      <div class="mt-5 flex items-center justify-end text-[13px] text-ink-3">
         <button v-if="done" class="hover:text-ink-2" @click="undo">Undo <span class="kbd">U</span></button>
       </div>
       <p class="mt-2 text-center text-[12px] text-ink-3 sm:hidden">
