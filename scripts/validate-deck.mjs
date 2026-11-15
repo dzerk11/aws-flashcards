@@ -61,12 +61,20 @@ for (const dir of deckDirs) {
         byTag[t] = (byTag[t] ?? 0) + 1
       }
       for (const k of Object.keys(c)) {
-        if (!['id', 'front', 'back', 'note', 'tags', 'src'].includes(k)) errors.push(`${where}: unknown field "${k}"`)
+        if (!['id', 'front', 'back', 'note', 'tags', 'src', 'priority'].includes(k)) errors.push(`${where}: unknown field "${k}"`)
+      }
+      if (c.priority !== undefined && c.priority !== 'low') errors.push(`${where}: priority must be "low" or absent`)
+      if (c.priority === 'low') {
+        byTag['(low priority)'] = (byTag['(low priority)'] ?? 0) + 1
       }
       const label = `${String(ch.chapter).padStart(2, '0')} ${ch.topic}`
       byTopic[label] = (byTopic[label] ?? 0) + 1
       total++
     }
+  }
+  for (const [n, w] of Object.entries(meta.weights ?? {})) {
+    if (!chapters.has(Number(n))) errors.push(`${dir}/deck.json: weight for chapter ${n}, which has no file`)
+    if (typeof w !== 'number' || !(w > 0)) errors.push(`${dir}/deck.json: weight for chapter ${n} must be a positive number`)
   }
   for (const g of meta.groups ?? []) {
     for (const n of g.chapters ?? []) if (!chapters.has(n)) errors.push(`${dir}/deck.json: group "${g.name}" lists chapter ${n}, which has no file`)

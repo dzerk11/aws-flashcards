@@ -1,5 +1,8 @@
 import type { Card, Deck, DeckBundle, TopicGroup } from '@/types'
 
+/** Low-priority cards are picked this much less often. */
+export const LOW_PRIORITY_FACTOR = 0.3
+
 /** Turns a deck bundle (meta + chapter files) into a ready-to-use deck. Invalid or duplicate cards are skipped. */
 export function buildDeck({ meta, chapters }: DeckBundle): Deck {
   const cards: Card[] = []
@@ -11,7 +14,8 @@ export function buildDeck({ meta, chapters }: DeckBundle): Deck {
         continue
       }
       seen.add(c.id)
-      cards.push({ ...c, tags: c.tags ?? [], topic: ch.topic, chapter: ch.chapter })
+      const weight = (meta.weights?.[String(ch.chapter)] ?? 1) * (c.priority === 'low' ? LOW_PRIORITY_FACTOR : 1)
+      cards.push({ ...c, tags: c.tags ?? [], topic: ch.topic, chapter: ch.chapter, weight })
     }
   }
   const topics = [...new Set(cards.map((c) => c.topic))]

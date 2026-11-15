@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDeck } from './deck'
+import { buildDeck, LOW_PRIORITY_FACTOR } from './deck'
 
 describe('buildDeck', () => {
   const chapters = [
@@ -20,6 +20,14 @@ describe('buildDeck', () => {
       { name: 'G', topics: ['C', 'A'] },
       { name: 'Other', topics: ['B'] },
     ])
+  })
+
+  it('weights cards by chapter and priority', () => {
+    const d = buildDeck({
+      meta: { id: 'd', name: 'D', weights: { '1': 3 } },
+      chapters: [{ chapter: 1, topic: 'A', cards: [{ id: 'x', front: 'q', back: 'a', tags: [] }, { id: 'y', front: 'q2', back: 'a', tags: [], priority: 'low' }] }, chapters[0]],
+    })
+    expect(Object.fromEntries(d.cards.map((c) => [c.id, c.weight]))).toEqual({ x: 3, y: 3 * LOW_PRIORITY_FACTOR, b1: 1 })
   })
 
   it('without groups puts every topic in one list', () => {

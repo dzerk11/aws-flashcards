@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Card, Progress } from '@/types'
 import {
   AGAIN_DELAY, DAY, HOUR, MASTERED_STEP, answer, counts, emptyProgress, filterCards,
-  nextAhead, nextRandom, nextSrs, record, streak,
+  nextAhead, nextRandom, nextSrs, pickWeighted, record, streak,
 } from './scheduler'
 
 const NOW = new Date(2026, 10, 14, 10, 0, 0).getTime()
 
 function card(id: string, extra: Partial<Card> = {}): Card {
-  return { id, topic: 'S3', chapter: 6, front: id, back: id, tags: [], ...extra }
+  return { id, topic: 'S3', chapter: 6, front: id, back: id, tags: [], weight: 1, ...extra }
 }
 
 describe('answer', () => {
@@ -148,5 +148,29 @@ describe('filters, counts, streak', () => {
     p = record(p, 'a', false, NOW, 'srs')
     expect(streak(p, NOW)).toBe(3)
     expect(Object.values(p.days).reduce((n, d) => n + d.right + d.wrong, 0)).toBe(3)
+  })
+})
+
+describe('weighted picks', () => {
+  it('picks in proportion to weight', () => {
+    const cards = [card('heavy', { weight: 3 }), card('light', { weight: 1 })]
+    const n = 4000
+    let heavy = 0
+    for (let i = 0; i < n; i++) if (pickWeighted(cards)?.id === 'heavy') heavy++
+    expect(heavy / n).toBeGreaterThan(0.7)
+    expect(heavy / n).toBeLessThan(0.8)
+  })
+
+  it('maps the random number across the weights', () => {
+    const cards = [card('a', { weight: 1 }), card('b', { weight: 3 })]
+    expect(pickWeighted(cards, () => 0.2)?.id).toBe('a')
+    expect(pickWeighted(cards, () => 0.3)?.id).toBe('b')
+    expect(pickWeighted([], () => 0.5)).toBeNull()
+  })
+
+  it('new SRS cards favour heavy topics but still show light ones', () => {
+    const cards = [card('h', { weight: 3 }), card('l', { weight: 0.3 })]
+    const seen = new Set(Array.from({ length: 300 }, () => nextSrs(cards, emptyProgress(), NOW).card?.id))
+    expect(seen).toEqual(new Set(['h', 'l']))
   })
 })

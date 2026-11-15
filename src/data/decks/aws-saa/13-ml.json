@@ -2,13 +2,11 @@
   "chapter": 13,
   "topic": "ML services",
   "cards": [
-    { "id": "ml-001", "front": "Image/video analysis, faces, content moderation?", "back": "Rekognition (with Augmented AI / A2I for human review).", "src": "Guide p.92" },
-    { "id": "ml-002", "front": "Speech to text (subtitles, call transcripts)? Text to speech?", "back": "Transcribe (can redact PII). Polly (lexicons, SSML).", "tags": ["vs"], "src": "Guide p.92" },
-    { "id": "ml-003", "front": "Chatbots / voice bots? Cloud contact center?", "back": "Lex. Connect.", "src": "Guide p.92" },
-    { "id": "ml-004", "front": "Sentiment, entities, key phrases in reviews or emails?", "back": "Comprehend (Comprehend Medical for clinical text / PHI).", "src": "Guide p.92" },
-    { "id": "ml-005", "front": "Extract text, forms, tables from scanned invoices or IDs?", "back": "Textract.", "src": "Guide p.92" },
-    { "id": "ml-006", "front": "Build, train and deploy your own models?", "back": "SageMaker AI.", "src": "Guide p.92" },
-    { "id": "ml-007", "front": "Which 8 ML services are in scope for SAA-C03?", "back": "Comprehend, Lex, Polly, Rekognition, SageMaker AI, Textract, Transcribe, Translate. Personalize out of scope; Kendra/Connect not listed; Bedrock may be a distractor.", "tags": ["changed"], "src": "Guide p.93" },
-    { "id": "ml-008", "front": "ML document search with natural-language questions? Real-time recommendations?", "back": "Kendra. Personalize.", "src": "Guide p.92" }
+    {"id": "ml-001", "front": "Image/video analysis, faces, content moderation?", "back": "Rekognition (with Augmented AI / A2I for human review).", "src": "Guide p.92"},
+    {"id": "ml-002", "front": "Speech to text (subtitles, call transcripts)? Text to speech?", "back": "Transcribe (can redact PII). Polly (lexicons, SSML).", "tags": ["vs"], "src": "Guide p.92"},
+    {"id": "ml-003", "front": "Chatbots / voice bots? Cloud contact center?", "back": "Lex. Connect.", "src": "Guide p.92"},
+    {"id": "ml-004", "front": "Sentiment, entities, key phrases in reviews or emails?", "back": "Comprehend (Comprehend Medical for clinical text / PHI).", "src": "Guide p.92"},
+    {"id": "ml-005", "front": "Extract text, forms, tables from scanned invoices or IDs?", "back": "Textract.", "src": "Guide p.92"},
+    {"id": "ml-006", "front": "Build, train and deploy your own models?", "back": "SageMaker AI.", "src": "Guide p.92"}
   ]
 }

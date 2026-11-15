@@ -24,7 +24,7 @@ Open the URL Vite prints. Locally there is no sign-in: the decks are read straig
 | Knew it (2nd time) | in 1 day |
 | Knew it (3rd+ time) | in 3 days (counted as "mastered") |
 
-Due cards come first (most overdue first), then new cards in random order, so topics mix. When nothing is due, you can "Study ahead" or switch to Random. The intervals are constants in `src/lib/scheduler.ts`.
+Due cards come first (most overdue first), then new cards picked at random, weighted by how often their topic shows up in the exam (see `weights` below), so topics mix and high-yield ones come first. When nothing is due, you can "Study ahead" or switch to Random. The intervals are constants in `src/lib/scheduler.ts`.
 
 **Random mode** draws uniformly from the filtered cards and avoids the last 10 it showed. A "Didn't know" in random mode also puts the card back to 10 minutes, so mistakes feed the SRS queue. A "Knew it" only updates the stats.
 
@@ -59,6 +59,7 @@ src/data/decks/french/
 - `subtitle` is optional.
 - `examDate` (for example `"2026-11-20T09:00:00"`) shows a countdown on the home screen.
 - `groups` (`[{ "name": "...", "chapters": [1, 3] }]`) groups topics in the picker.
+- `weights` (`{ "1": 3, "13": 1 }`, by chapter number, default 1) says how often a topic shows up in the exam. New cards in Study, and all cards in Random, are picked in proportion to their weight, so high-yield topics come first while the rest still appear. Cards due for review are never affected.
 
 A chapter file:
 
@@ -66,10 +67,11 @@ A chapter file:
 { "chapter": 1, "topic": "Greetings", "cards": [
   { "id": "greet-001", "front": "Good evening", "back": "Bonsoir",
     "note": "optional hint", "tags": [], "src": "optional source" }
+  , { "id": "greet-002", "front": "...", "back": "...", "priority": "low" }
 ]}
 ```
 
-Card `id`s must be unique within a deck and must not change, because progress is keyed by them. Run `npm run deck:check` after editing: it validates every deck (schema, unique IDs, duplicate questions, groups) and prints the counts. Then `npm run deploy`.
+`"priority": "low"` marks a card that's rarely worth drilling: it's picked 70% less often. Card `id`s must be unique within a deck and must not change, because progress is keyed by them. Run `npm run deck:check` after editing: it validates every deck (schema, unique IDs, duplicate questions, groups) and prints the counts. Then `npm run deploy`.
 
 ## Architecture (AWS, eu-west-1)
 

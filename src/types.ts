@@ -8,13 +8,17 @@ export interface Card {
   note?: string
   tags: string[]
   src?: string
+  /** "low": rarely asked; picked less often. */
+  priority?: 'low'
+  /** Relative chance of being picked as a new or random card (topic weight × priority). */
+  weight: number
 }
 
 /** One chapter file: src/data/decks/<deck>/NN-topic.json */
 export interface ChapterFile {
   chapter: number
   topic: string
-  cards: Omit<Card, 'topic' | 'chapter'>[]
+  cards: Omit<Card, 'topic' | 'chapter' | 'weight'>[]
 }
 
 /** src/data/decks/<deck>/deck.json */
@@ -24,6 +28,8 @@ export interface DeckMeta {
   subtitle?: string
   /** ISO local date-time; shows a countdown on the home screen. */
   examDate?: string
+  /** How often each chapter's topic shows up in the exam, keyed by chapter number (default 1). */
+  weights?: Record<string, number>
   /** Optional grouping of chapters for the topic picker. */
   groups?: { name: string; chapters: number[] }[]
 }

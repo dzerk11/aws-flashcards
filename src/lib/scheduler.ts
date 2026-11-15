@@ -95,10 +95,23 @@ export function counts(cards: Card[], p: Progress, now: number): Counts {
   return c
 }
 
+/** Picks one card at random, in proportion to its weight (cards without a weight count as 1). */
+export function pickWeighted(cards: Card[], rng: () => number = Math.random): Card | null {
+  if (!cards.length) return null
+  const total = cards.reduce((n, c) => n + (c.weight ?? 1), 0)
+  let r = rng() * total
+  for (const c of cards) {
+    r -= c.weight ?? 1
+    if (r < 0) return c
+  }
+  return cards[cards.length - 1]
+}
+
 export type NextResult = { card: Card } | { card: null; nextDueAt: number | null }
 
 /**
- * SRS queue: due cards (most overdue first), then a random new card.
+ * SRS queue: due cards (most overdue first), then a new card picked at random,
+ * weighted by how often its topic shows up in the exam.
  * `avoidId` skips the card just shown when another one is available.
  */
 export function nextSrs(cards: Card[], p: Progress, now: number, avoidId?: string, rng: () => number = Math.random): NextResult {
@@ -108,7 +121,7 @@ export function nextSrs(cards: Card[], p: Progress, now: number, avoidId?: strin
   const dueNext = due.find((c) => c.id !== avoidId)
   if (dueNext) return { card: dueNext }
   const fresh = cards.filter((c) => !p.cards[c.id] && c.id !== avoidId)
-  if (fresh.length) return { card: fresh[Math.floor(rng() * fresh.length)] }
+  if (fresh.length) return { card: pickWeighted(fresh, rng)! }
   if (due.length) return { card: due[0] }
   let nextDueAt: number | null = null
   for (const c of cards) {
@@ -118,7 +131,7 @@ export function nextSrs(cards: Card[], p: Progress, now: number, avoidId?: strin
   return { card: null, nextDueAt }
 }
 
-/** Uniform random pick that avoids the recently shown ids when possible. */
+/** Weighted random pick that avoids the recently shown ids when possible. */
 export function nextRandom(cards: Card[], recent: string[], rng: () => number = Math.random): Card | null {
   if (!cards.length) return null
   const recentSet = new Set(recent)
@@ -128,7 +141,7 @@ export function nextRandom(cards: Card[], recent: string[], rng: () => number = 
     pool = cards.filter((c) => c.id !== last)
     if (!pool.length) pool = cards
   }
-  return pool[Math.floor(rng() * pool.length)]
+  return pickWeighted(pool, rng)
 }
 
 /** "Study ahead": random among studied cards that are not due yet. */
