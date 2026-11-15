@@ -1,6 +1,6 @@
 # Flashcards
 
-A private flashcard app with spaced repetition and a random mode, for anything you're learning. Each subject is a **deck** with its own topics, progress and stats. The first deck is AWS Solutions Architect – Associate (SAA-C03): 524 cards built from the SAA-C03 Study Guide (slides v49, checked against the exam guide).
+A private flashcard app with spaced repetition and a random mode, for anything you're learning. Each subject is a **deck** with its own topics, progress and stats. The first deck is AWS Solutions Architect – Associate (SAA-C03): 524 cards and 120 exam-style practice questions built from the SAA-C03 Study Guide (slides v49, checked against the exam guide).
 
 Live at **https://flashcards.zattra.dev**, behind Google sign-in. Only the emails on the allowlist can get in.
 
@@ -28,6 +28,10 @@ Due cards come first (most overdue first), then new cards picked at random, weig
 
 **Random mode** draws uniformly from the filtered cards and avoids the last 10 it showed. A "Didn't know" in random mode also puts the card back to 10 minutes, so mistakes feed the SRS queue. A "Knew it" only updates the stats.
 
+**Daily pace** (Home): how many new cards a day it takes to see the whole deck two days before the exam (`PACE_BUFFER_DAYS`), and how many you've started today.
+
+**Exam practice** (Home → *Scenario questions*): exam-style questions, each a short scenario with 4–5 options and one or two right answers ("Select TWO"). Options are shuffled. After *Check answer*, every option says why it's right or wrong, with a button for the guide page. Unanswered questions come first, then the ones you missed last time, weighted by topic like the cards; the topic filter applies. Keys: `1`–`5` choose, `Enter` check / next, `G` guide page. Practice results are stored with your progress but kept apart from card stats.
+
 **Filters** (Home): *Topics* (opens a picker, grouped if the deck defines groups) and *Weak cards* (missed at least as often as known). **Change deck** appears once there is more than one deck.
 
 **On the flipped card:** the answer, a short **Why** (the reasoning, and how the exam tests it), and a button with the page it comes from (for example *Guide p.17*). The button opens that page of the study guide in a popup, with arrows for the neighbouring pages and tap to zoom.
@@ -38,7 +42,7 @@ Due cards come first (most overdue first), then new cards picked at random, weig
 
 On the live site **the server is the only copy of your progress** (DynamoDB). The browser never keeps its own copy, so devices can't drift apart:
 
-- Each answer is sent as a small operation (`answer`, `undo` or `reset`, each with a unique ID) to `POST /api/progress/{deck}/ops`. The server applies it and returns the new progress, which the app shows.
+- Each answer is sent as a small operation (`answer`, `undo`, `practice` or `reset`, each with a unique ID) to `POST /api/progress/{deck}/ops`. The server applies it and returns the new progress, which the app shows.
 - Answers that haven't reached the server yet wait in a small **outbox** in the browser (`flashcards:outbox:<deck>`). They're resent automatically (on focus, when back online, every 30 s) and removed once the server confirms them. The server ignores operation IDs it has already applied, so resending is always safe.
 - Answers from several devices add up: the newest answer per card wins, and the day counts include every answer once.
 - The header shows **Saved**, **Saving…** or **N not saved**; click it to retry.
@@ -75,6 +79,18 @@ A chapter file:
 ]}
 ```
 
+Practice questions live in `src/data/decks/<deck-id>/practice/*.json`:
+
+```json
+{ "questions": [
+  { "id": "pq-s3-01", "chapter": 6, "q": "A company stores log files…",
+    "options": [ { "text": "Lifecycle rule: …", "why": "Right. …" }, { "text": "…", "why": "Wrong. …" } ],
+    "answer": [0], "src": "Guide p.50", "cards": ["s3-023"] }
+]}
+```
+
+`answer` lists the right option indexes (two for "Select TWO"). `cards` links related card ids. `deck:check` validates them too.
+
 `"priority": "low"` marks a card that's rarely worth drilling: it's picked 70% less often. Card `id`s must be unique within a deck and must not change, because progress is keyed by them. Run `npm run deck:check` after editing: it validates every deck (schema, unique IDs, duplicate questions, groups) and prints the counts. Then `npm run deploy`.
 
 ### Source pages
@@ -97,7 +113,7 @@ Browser ── https://flashcards.zattra.dev ── CloudFront ─┬─ /*     
                                                                        └─ Lambda flashcards-api
                                                                              ├─ GET /api/decks          (cards bundled in the Lambda)
                                                                              ├─ GET /api/progress/{deck}         → DynamoDB flashcards-progress
-                                                                             ├─ POST /api/progress/{deck}/ops    (answers, undo, reset)
+                                                                             ├─ POST /api/progress/{deck}/ops    (answers, undo, practice, reset)
                                                                              ├─ PUT /api/progress/{deck}         (merge: import / migration)
                                                                              └─ GET /api/source/{deck}/{page}    → S3 (private): source page images
 Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.

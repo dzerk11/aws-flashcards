@@ -1,0 +1,116 @@
+{
+  "questions": [
+    {
+      "id": "pq-r53-01",
+      "chapter": 5,
+      "q": "A company's website runs in us-east-1 behind an ALB, with a scaled-down copy in eu-west-1. Users should be sent to us-east-1, and automatically to eu-west-1 only if us-east-1 becomes unhealthy. Which Route 53 configuration should be used?",
+      "options": [
+        { "text": "Failover routing, with a health check on the primary (us-east-1) record.", "why": "Right. Active-passive failover sends traffic to the secondary only when the primary's health check fails." },
+        { "text": "Latency-based routing.", "why": "Wrong. It would send European users to eu-west-1 even when us-east-1 is healthy." },
+        { "text": "Weighted routing with 100/0 weights.", "why": "Wrong. Weight 0 never receives traffic, even if the other record fails, unless all records are unhealthy." },
+        { "text": "Multi-value answer routing.", "why": "Wrong. It returns both endpoints to clients, not a primary with a standby." }
+      ],
+      "answer": [0],
+      "src": "Guide p.44",
+      "cards": ["r53-008"]
+    },
+    {
+      "id": "pq-r53-02",
+      "chapter": 5,
+      "q": "A company wants example.com (the zone apex) to point to its Application Load Balancer, with no extra DNS query charges. Which record should it create?",
+      "options": [
+        { "text": "A CNAME record for example.com pointing to the ALB's DNS name.", "why": "Wrong. CNAMEs aren't allowed at the zone apex." },
+        { "text": "An A record with the ALB's current IP addresses.", "why": "Wrong. ALB IPs change, so the record would break." },
+        { "text": "An Alias A record pointing to the ALB.", "why": "Right. Alias works at the apex, follows the ALB's changing IPs, and queries to AWS resources are free." },
+        { "text": "An NS record pointing to the ALB.", "why": "Wrong. NS records delegate a zone to name servers." }
+      ],
+      "answer": [2],
+      "src": "Guide p.44",
+      "cards": ["r53-005", "r53-006"]
+    },
+    {
+      "id": "pq-r53-03",
+      "chapter": 5,
+      "q": "Due to data-protection rules, users in Germany must always be served by the Frankfurt deployment, wherever latency would be lower. Which routing policy should a solutions architect use?",
+      "options": [
+        { "text": "Geolocation routing.", "why": "Right. It routes by the user's location (country), regardless of latency, which suits compliance requirements." },
+        { "text": "Latency-based routing.", "why": "Wrong. Latency could send some German users elsewhere." },
+        { "text": "Geoproximity routing with a positive bias.", "why": "Wrong. It works on distance with bias, not on country borders." },
+        { "text": "Weighted routing.", "why": "Wrong. Weights split traffic by percentage, not by location." }
+      ],
+      "answer": [0],
+      "src": "Guide p.45",
+      "cards": ["r53-009"]
+    },
+    {
+      "id": "pq-r53-04",
+      "chapter": 5,
+      "q": "On-premises servers must resolve names in a Route 53 private hosted zone, and EC2 instances must resolve names in the on-premises DNS domain. The networks are connected by Direct Connect. What should a solutions architect configure?",
+      "options": [
+        { "text": "A Route 53 Resolver inbound endpoint (for on-premises queries) and an outbound endpoint with forwarding rules (for VPC queries).", "why": "Right. Hybrid DNS needs both directions: inbound lets on-prem resolve AWS names, outbound forwards VPC queries to on-prem." },
+        { "text": "Make the private hosted zone public.", "why": "Wrong. It would expose internal names and doesn't solve on-prem names for the VPC." },
+        { "text": "Run a DNS server on EC2 and copy records manually.", "why": "Wrong. It's error-prone and a lot of maintenance." },
+        { "text": "Route 53 Resolver DNS Firewall.", "why": "Wrong. It filters malicious domains; it doesn't forward queries." }
+      ],
+      "answer": [0],
+      "src": "Guide p.47",
+      "cards": ["r53-017"]
+    },
+    {
+      "id": "pq-cf-01",
+      "chapter": 7,
+      "q": "A company serves paid video content through CloudFront. Each video is made of hundreds of small segment files, and only subscribers may watch. What should a solutions architect use to restrict access?",
+      "options": [
+        { "text": "CloudFront signed cookies.", "why": "Right. One set of cookies grants access to many files, which suits videos made of many segments." },
+        { "text": "CloudFront signed URLs for each segment.", "why": "Wrong. It works, but every segment URL would need signing; signed URLs suit single files." },
+        { "text": "S3 pre-signed URLs.", "why": "Wrong. They bypass CloudFront and its caching." },
+        { "text": "CloudFront geo restriction.", "why": "Wrong. It blocks countries, not non-subscribers." }
+      ],
+      "answer": [0],
+      "src": "Guide p.57",
+      "cards": ["cf-005"]
+    },
+    {
+      "id": "pq-cf-02",
+      "chapter": 7,
+      "q": "A multiplayer game uses UDP and needs low latency for players worldwide, plus fast failover between two Regions. Which service should a solutions architect use?",
+      "options": [
+        { "text": "Amazon CloudFront", "why": "Wrong. CloudFront handles HTTP(S), not UDP game traffic." },
+        { "text": "AWS Global Accelerator", "why": "Right. It accelerates any TCP/UDP traffic over the AWS network via anycast IPs and fails over between Regions in under a minute." },
+        { "text": "Route 53 latency-based routing", "why": "Wrong. It helps choose a Region, but failover is limited by DNS caching and traffic still crosses the public internet." },
+        { "text": "An Application Load Balancer in each Region", "why": "Wrong. ALBs don't support UDP and are Regional." }
+      ],
+      "answer": [1],
+      "src": "Guide p.59",
+      "cards": ["cf-018", "cf-017"]
+    },
+    {
+      "id": "pq-cf-03",
+      "chapter": 7,
+      "q": "A CloudFront distribution serves a static site from S3 (primary) in us-east-1. The company wants CloudFront to automatically serve content from a copy in us-west-2 if the primary bucket returns 5xx errors. What should a solutions architect do?",
+      "options": [
+        { "text": "Replicate the bucket to us-west-2 with CRR and configure a CloudFront origin group with both buckets.", "why": "Right. Origin groups retry on the secondary origin when the primary returns chosen error codes." },
+        { "text": "Use Route 53 failover records for the two buckets.", "why": "Wrong. CloudFront talks to its origins directly; DNS failover in front of buckets doesn't apply." },
+        { "text": "Increase the CloudFront cache TTL.", "why": "Wrong. Cached objects would be served longer, but misses would still fail." },
+        { "text": "Enable S3 Transfer Acceleration.", "why": "Wrong. It doesn't add failover." }
+      ],
+      "answer": [0],
+      "src": "Guide p.57",
+      "cards": ["cf-008"]
+    },
+    {
+      "id": "pq-cf-04",
+      "chapter": 7,
+      "q": "At every CloudFront edge, a company needs to rewrite URLs and add security headers to responses, for millions of requests per second, at the lowest cost. Which feature should it use?",
+      "options": [
+        { "text": "CloudFront Functions", "why": "Right. Lightweight JavaScript at every edge for header and URL manipulation, very cheap at high volume." },
+        { "text": "Lambda@Edge", "why": "Wrong. It can do this, but it's slower and more expensive; it's meant for heavier work like network calls." },
+        { "text": "AWS WAF", "why": "Wrong. WAF filters requests; it doesn't rewrite them." },
+        { "text": "API Gateway in front of CloudFront", "why": "Wrong. It adds cost and latency and isn't at the edge." }
+      ],
+      "answer": [0],
+      "src": "Guide p.58",
+      "cards": ["cf-013", "cf-015"]
+    }
+  ]
+}

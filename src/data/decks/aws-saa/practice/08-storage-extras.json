@@ -1,0 +1,60 @@
+{
+  "questions": [
+    {
+      "id": "pq-sto-01",
+      "chapter": 8,
+      "q": "Windows applications on EC2 need a shared file system with SMB, NTFS permissions and Active Directory integration. Which service should a solutions architect choose?",
+      "options": [
+        { "text": "Amazon EFS", "why": "Wrong. EFS is NFS for Linux, without SMB or NTFS permissions." },
+        { "text": "Amazon FSx for Windows File Server", "why": "Right. A managed Windows file server with SMB, NTFS ACLs and AD integration." },
+        { "text": "Amazon FSx for Lustre", "why": "Wrong. Lustre is a parallel file system for HPC on Linux." },
+        { "text": "Amazon S3 with Mountpoint", "why": "Wrong. It isn't an SMB share with Windows permissions." }
+      ],
+      "answer": [1],
+      "src": "Guide p.61",
+      "cards": ["sto-007", "sto-001"]
+    },
+    {
+      "id": "pq-sto-02",
+      "chapter": 8,
+      "q": "A machine learning team trains models on a 100 TB dataset in S3 and needs a high-performance file system that reads from S3 and writes results back. The file system is only needed during training jobs. What should a solutions architect recommend?",
+      "options": [
+        { "text": "Amazon FSx for Lustre (scratch) linked to the S3 bucket.", "why": "Right. Lustre gives hundreds of GB/s, links directly to S3, and scratch is cheapest for temporary jobs." },
+        { "text": "Amazon EFS with Max I/O.", "why": "Wrong. Slower than Lustre for this, and data must be copied in from S3." },
+        { "text": "EBS volumes attached to each training instance.", "why": "Wrong. Data would have to be copied to every volume, and they aren't shared." },
+        { "text": "Amazon FSx for NetApp ONTAP.", "why": "Wrong. It's for NAS migrations and multiple protocols, not HPC throughput with S3." }
+      ],
+      "answer": [0],
+      "src": "Guide p.61",
+      "cards": ["sto-009", "sto-008"]
+    },
+    {
+      "id": "pq-sto-03",
+      "chapter": 8,
+      "q": "On-premises applications write files to an NFS share. The company wants the files stored durably in Amazon S3 with lifecycle policies, while applications keep using NFS with low latency for recent files. What should a solutions architect deploy?",
+      "options": [
+        { "text": "Amazon S3 File Gateway.", "why": "Right. It presents an NFS (or SMB) share on-premises, caches recent files locally, and stores files as S3 objects." },
+        { "text": "Volume Gateway in stored mode.", "why": "Wrong. It presents iSCSI block volumes, not an NFS file share, and data isn't accessible as S3 objects." },
+        { "text": "Tape Gateway.", "why": "Wrong. It replaces tape backups, not a live file share." },
+        { "text": "AWS DataSync on a schedule.", "why": "Wrong. It copies files periodically but doesn't give applications a share backed by S3." }
+      ],
+      "answer": [0],
+      "src": "Guide p.62",
+      "cards": ["sto-012"]
+    },
+    {
+      "id": "pq-sto-04",
+      "chapter": 8,
+      "q": "A company needs to copy 50 TB from an on-premises NFS server to Amazon EFS over Direct Connect, keeping file permissions and metadata, then sync changes nightly until cutover. What should a solutions architect use?",
+      "options": [
+        { "text": "AWS DataSync with an agent on-premises, on a schedule.", "why": "Right. DataSync moves data online efficiently, preserves permissions and metadata, and can run on a schedule." },
+        { "text": "AWS Snowball Edge.", "why": "Wrong. It suits one-off offline transfers; nightly syncs need an online tool." },
+        { "text": "AWS Transfer Family.", "why": "Wrong. It's an SFTP/FTP endpoint for partners, not bulk migration with metadata." },
+        { "text": "rsync from an EC2 instance.", "why": "Wrong. It works but you'd manage it yourself, with no scheduling, monitoring or retries." }
+      ],
+      "answer": [0],
+      "src": "Guide p.63",
+      "cards": ["sto-017", "sto-018"]
+    }
+  ]
+}

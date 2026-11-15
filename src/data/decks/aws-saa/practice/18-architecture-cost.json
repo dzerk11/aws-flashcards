@@ -1,0 +1,60 @@
+{
+  "questions": [
+    {
+      "id": "pq-arc-01",
+      "chapter": 18,
+      "q": "Development and test EC2 instances and RDS databases run 24/7 but are only used during business hours on weekdays. How can the company cut their cost with the LEAST effort?",
+      "options": [
+        { "text": "Use Instance Scheduler on AWS to stop and start them on a schedule based on tags.", "why": "Right. Stopping them outside about 50 working hours a week saves up to roughly 70% with no code to write." },
+        { "text": "Buy 3-year Reserved Instances for them.", "why": "Wrong. You'd commit to paying for 24/7 usage of machines that are idle most of the week." },
+        { "text": "Move them to Spot Instances.", "why": "Wrong. Interruptions disrupt development, and RDS can't run on Spot." },
+        { "text": "Resize them to the smallest instance types.", "why": "Wrong. It may hurt performance during work hours and still pays for idle nights and weekends." }
+      ],
+      "answer": [0],
+      "src": "Guide p.140",
+      "cards": ["arc-019"]
+    },
+    {
+      "id": "pq-arc-02",
+      "chapter": 18,
+      "q": "A finance team wants an alert when AWS spending looks unusual compared with the normal pattern, without having to set a threshold for every service. Which service should it use?",
+      "options": [
+        { "text": "AWS Budgets", "why": "Wrong. Budgets alert on thresholds you choose, which is what the team wants to avoid." },
+        { "text": "AWS Cost Anomaly Detection", "why": "Right. It learns normal spending with machine learning and alerts on anomalies, with root-cause details." },
+        { "text": "AWS Cost Explorer", "why": "Wrong. It's for analysing and forecasting costs, not alerting." },
+        { "text": "AWS Trusted Advisor", "why": "Wrong. It recommends savings but doesn't detect spending anomalies." }
+      ],
+      "answer": [1],
+      "src": "Guide p.141",
+      "cards": ["arc-023"]
+    },
+    {
+      "id": "pq-arc-03",
+      "chapter": 18,
+      "q": "A WordPress site runs on EC2 instances in an Auto Scaling group across two AZs. Images uploaded by editors on one instance don't appear on the others. What should a solutions architect do?",
+      "options": [
+        { "text": "Store uploads on Amazon EFS mounted by all instances.", "why": "Right. EFS is a shared file system across instances and AZs, so every instance sees the same uploads." },
+        { "text": "Use larger EBS volumes.", "why": "Wrong. Each EBS volume belongs to one instance, so the files still aren't shared." },
+        { "text": "Enable sticky sessions on the load balancer.", "why": "Wrong. Editors would see their uploads, but other visitors wouldn't." },
+        { "text": "Use instance store volumes.", "why": "Wrong. They're local to each instance and lost when it stops." }
+      ],
+      "answer": [0],
+      "src": "Guide p.133",
+      "cards": ["arc-003"]
+    },
+    {
+      "id": "pq-arc-04",
+      "chapter": 18,
+      "q": "A company wants to deploy the same CloudFormation template for logging and security baselines to every account in its Organization, in three Regions, including accounts created later. What should a solutions architect use?",
+      "options": [
+        { "text": "CloudFormation StackSets with service-managed permissions and automatic deployment to the Organization.", "why": "Right. StackSets deploy one template across many accounts and Regions, and can deploy automatically to new accounts." },
+        { "text": "Run the template manually in each account.", "why": "Wrong. It doesn't scale and new accounts would be missed." },
+        { "text": "AWS Service Catalog.", "why": "Wrong. It lets users launch approved products; it doesn't push baselines to every account." },
+        { "text": "AWS Config conformance packs.", "why": "Wrong. They evaluate compliance; they don't deploy logging resources." }
+      ],
+      "answer": [0],
+      "src": "Guide p.138",
+      "cards": ["arc-014"]
+    }
+  ]
+}

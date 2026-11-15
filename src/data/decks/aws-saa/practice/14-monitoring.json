@@ -1,0 +1,60 @@
+{
+  "questions": [
+    {
+      "id": "pq-mon-01",
+      "chapter": 14,
+      "q": "A production DynamoDB table was deleted. The company needs to find out which user or role deleted it and when. Which service provides this?",
+      "options": [
+        { "text": "AWS CloudTrail", "why": "Right. CloudTrail records every API call, including DeleteTable, with the identity, time and source IP." },
+        { "text": "Amazon CloudWatch Logs", "why": "Wrong. It stores application and service logs, not a record of who called AWS APIs." },
+        { "text": "AWS Config", "why": "Wrong. Config shows the resource's configuration history; CloudTrail is where the 'who' is." },
+        { "text": "VPC Flow Logs", "why": "Wrong. They record network traffic, not API calls." }
+      ],
+      "answer": [0],
+      "src": "Guide p.97",
+      "cards": ["mon-018", "mon-001"]
+    },
+    {
+      "id": "pq-mon-02",
+      "chapter": 14,
+      "q": "A company wants to be notified within minutes whenever someone opens SSH to 0.0.0.0/0 in any security group, and to have the rule removed automatically. What should a solutions architect do?",
+      "options": [
+        { "text": "Use an AWS Config rule (restricted-ssh) with automatic remediation through an SSM Automation document, and notify via SNS.", "why": "Right. Config detects the non-compliant security group, and remediation fixes it automatically." },
+        { "text": "Enable VPC Flow Logs and search them daily.", "why": "Wrong. Flow Logs show traffic, not rule changes, and daily isn't within minutes." },
+        { "text": "Use Trusted Advisor's security checks.", "why": "Wrong. Trusted Advisor flags it but doesn't remediate automatically." },
+        { "text": "Create an SCP that denies security group changes.", "why": "Wrong. It would block all legitimate changes too." }
+      ],
+      "answer": [0],
+      "src": "Guide p.98",
+      "cards": ["mon-019", "mon-020"]
+    },
+    {
+      "id": "pq-mon-03",
+      "chapter": 14,
+      "q": "A company needs to monitor memory and disk space usage of its EC2 instances in CloudWatch and alarm when disks are 90% full. What should a solutions architect do?",
+      "options": [
+        { "text": "Enable detailed monitoring on the instances.", "why": "Wrong. Detailed monitoring increases the frequency of the default metrics, which don't include memory or disk space." },
+        { "text": "Install the CloudWatch agent to publish memory and disk metrics, and create alarms on them.", "why": "Right. The agent runs inside the OS and can see memory and disk usage, which the hypervisor can't." },
+        { "text": "Use VPC Flow Logs.", "why": "Wrong. They show network traffic only." },
+        { "text": "Use AWS Config.", "why": "Wrong. Config tracks configuration, not performance metrics." }
+      ],
+      "answer": [1],
+      "src": "Guide p.94",
+      "cards": ["mon-003"]
+    },
+    {
+      "id": "pq-mon-04",
+      "chapter": 14,
+      "q": "A request passes through API Gateway, three Lambda functions and DynamoDB, and some requests are slow. The team needs to see which component adds the latency. Which service should it use?",
+      "options": [
+        { "text": "AWS X-Ray", "why": "Right. X-Ray traces each request across services and shows a service map with the time spent in each." },
+        { "text": "AWS CloudTrail", "why": "Wrong. CloudTrail logs API calls for auditing, not request latency." },
+        { "text": "CloudWatch Contributor Insights", "why": "Wrong. It finds top talkers in logs, not per-request traces." },
+        { "text": "AWS Config", "why": "Wrong. It tracks configuration changes." }
+      ],
+      "answer": [0],
+      "src": "Guide p.99",
+      "cards": ["mon-022"]
+    }
+  ]
+}
