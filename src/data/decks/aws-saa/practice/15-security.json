@@ -5,141 +5,311 @@
       "chapter": 15,
       "q": "An application stores database credentials that compliance requires to be rotated automatically every 30 days. The database is Amazon RDS for MySQL. Which solution requires the LEAST operational effort?",
       "options": [
-        { "text": "Store the credentials in AWS Secrets Manager and turn on automatic rotation.", "why": "Right. Secrets Manager rotates RDS credentials natively on a schedule, with no code to write." },
-        { "text": "Store the credentials as a SecureString in Systems Manager Parameter Store and rotate them with a scheduled Lambda function.", "why": "Wrong. It works, but you'd write and maintain the rotation code yourself." },
-        { "text": "Encrypt the credentials with KMS and store them in S3, rotating the KMS key every 30 days.", "why": "Wrong. Rotating the encryption key doesn't change the database password." },
-        { "text": "Keep the credentials in the EC2 user data and update them with a cron job.", "why": "Wrong. User data isn't secret and isn't meant for credentials." }
+        {
+          "text": "Store the credentials in AWS Secrets Manager and turn on automatic rotation.",
+          "why": "Right. Secrets Manager rotates RDS credentials natively on a schedule, with no code to write."
+        },
+        {
+          "text": "Store the credentials as a SecureString in Systems Manager Parameter Store and rotate them with a scheduled Lambda function.",
+          "why": "Wrong. It works, but you'd write and maintain the rotation code yourself."
+        },
+        {
+          "text": "Encrypt the credentials with KMS and store them in S3, rotating the KMS key every 30 days.",
+          "why": "Wrong. Rotating the encryption key doesn't change the database password."
+        },
+        {
+          "text": "Keep the credentials in the EC2 user data and update them with a cron job.",
+          "why": "Wrong. User data isn't secret and isn't meant for credentials."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.102",
-      "cards": ["sec-012", "sec-014"]
+      "cards": [
+        "sec-012",
+        "sec-014"
+      ]
     },
     {
       "id": "pq-sec-02",
       "chapter": 15,
       "q": "A company must share an encrypted EBS snapshot with a partner's AWS account. The snapshot is encrypted with the AWS managed key aws/ebs. What must the company do?",
       "options": [
-        { "text": "Share the snapshot directly; the partner can use the AWS managed key.", "why": "Wrong. AWS managed keys can't be shared with other accounts, so the partner couldn't decrypt it." },
-        { "text": "Copy the snapshot, re-encrypting it with a customer managed key; allow the partner account in the key policy; then share the copy.", "why": "Right. Only customer managed keys have a key policy you can edit to trust another account." },
-        { "text": "Create an unencrypted copy of the snapshot and share it.", "why": "Wrong. You can't create an unencrypted copy of an encrypted snapshot, and it would defeat the encryption requirement anyway." },
-        { "text": "Share the snapshot with AWS Resource Access Manager.", "why": "Wrong. Snapshots are shared through their own permissions, and the key problem remains." }
+        {
+          "text": "Share the snapshot directly; the partner can decrypt it with the AWS managed key.",
+          "why": "Wrong. AWS managed keys can't be shared with other accounts, so the partner couldn't decrypt it."
+        },
+        {
+          "text": "Copy it with a customer managed key, allow the partner in its key policy, and share the copy.",
+          "why": "Right. Only customer managed keys have a key policy you can edit to trust another account."
+        },
+        {
+          "text": "Create an unencrypted copy of the snapshot and share that copy with the partner.",
+          "why": "Wrong. You can't create an unencrypted copy of an encrypted snapshot, and it would defeat the encryption requirement anyway."
+        },
+        {
+          "text": "Share the snapshot and the aws/ebs key through AWS Resource Access Manager.",
+          "why": "Wrong. Snapshots are shared through their own permissions, and AWS managed keys can't be shared at all."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.100",
-      "cards": ["sec-006", "sec-004"]
+      "cards": [
+        "sec-006",
+        "sec-004"
+      ]
     },
     {
       "id": "pq-sec-03",
       "chapter": 15,
       "q": "A public web application runs behind an Application Load Balancer. The company is seeing SQL injection attempts and wants to block requests from a few countries. What should a solutions architect do?",
       "options": [
-        { "text": "Add network ACL rules that deny the attackers' IP ranges.", "why": "Wrong. NACLs can't inspect requests for SQL injection or match by country." },
-        { "text": "Associate an AWS WAF web ACL with the ALB, using a SQL injection managed rule group and a geo match rule.", "why": "Right. WAF inspects HTTP requests at Layer 7 and supports both SQLi rules and geo matching on an ALB." },
-        { "text": "Enable AWS Shield Standard on the ALB.", "why": "Wrong. Shield Standard protects against network-layer DDoS floods, not application attacks like SQL injection." },
-        { "text": "Use Amazon GuardDuty to block the malicious requests.", "why": "Wrong. GuardDuty detects threats from logs; it doesn't block requests." }
+        {
+          "text": "Add network ACL rules that deny the attackers' IP ranges and the countries' CIDRs.",
+          "why": "Wrong. NACLs can't inspect requests for SQL injection, and country IP ranges are huge and change."
+        },
+        {
+          "text": "Attach AWS WAF to the ALB with the SQL injection rule group and a geo match rule.",
+          "why": "Right. WAF inspects HTTP requests at Layer 7 and supports both SQLi rules and geo matching on an ALB."
+        },
+        {
+          "text": "Enable AWS Shield Advanced on the ALB with automatic application-layer mitigation.",
+          "why": "Wrong. Shield is DDoS protection; it doesn't block SQL injection or countries on its own."
+        },
+        {
+          "text": "Use Amazon GuardDuty findings with automatic blocking of malicious requests.",
+          "why": "Wrong. GuardDuty detects threats from logs; it doesn't block requests."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.105",
-      "cards": ["sec-020", "sec-021"]
+      "cards": [
+        "sec-020",
+        "sec-021"
+      ]
     },
     {
       "id": "pq-sec-04",
       "chapter": 15,
       "q": "A company needs a fixed set of IP addresses that customers can add to their firewall allow lists. The application runs behind an Application Load Balancer and must be protected by AWS WAF. What should a solutions architect do?",
       "options": [
-        { "text": "Assign Elastic IP addresses to the ALB.", "why": "Wrong. ALBs don't support Elastic IPs; their IPs change." },
-        { "text": "Replace the ALB with a Network Load Balancer with Elastic IPs and attach WAF to the NLB.", "why": "Wrong. NLBs get static IPs, but WAF can't be attached to an NLB." },
-        { "text": "Put AWS Global Accelerator in front of the ALB and attach WAF to the ALB.", "why": "Right. Global Accelerator provides two static anycast IPs, and WAF stays on the ALB behind it." },
-        { "text": "Use Amazon CloudFront with WAF and give customers the CloudFront IP ranges.", "why": "Wrong. CloudFront's IP ranges are huge, shared and change; they're not a fixed set for allow lists." }
+        {
+          "text": "Assign Elastic IP addresses to the ALB.",
+          "why": "Wrong. ALBs don't support Elastic IPs; their IPs change."
+        },
+        {
+          "text": "Replace the ALB with a Network Load Balancer with Elastic IPs and attach WAF to the NLB.",
+          "why": "Wrong. NLBs get static IPs, but WAF can't be attached to an NLB."
+        },
+        {
+          "text": "Put AWS Global Accelerator in front of the ALB and attach WAF to the ALB.",
+          "why": "Right. Global Accelerator provides two static anycast IPs, and WAF stays on the ALB behind it."
+        },
+        {
+          "text": "Use Amazon CloudFront with WAF and give customers the CloudFront IP ranges.",
+          "why": "Wrong. CloudFront's IP ranges are huge, shared and change; they're not a fixed set for allow lists."
+        }
       ],
-      "answer": [2],
+      "answer": [
+        2
+      ],
       "src": "Guide p.105",
-      "cards": ["sec-022", "cf-016"]
+      "cards": [
+        "sec-022",
+        "cf-016"
+      ]
     },
     {
       "id": "pq-sec-05",
       "chapter": 15,
       "q": "A company wants to find personally identifiable information (PII) stored in its Amazon S3 buckets across all accounts. Which service should it use?",
       "options": [
-        { "text": "Amazon Inspector", "why": "Wrong. Inspector scans EC2, container images and Lambda for software vulnerabilities." },
-        { "text": "Amazon GuardDuty", "why": "Wrong. GuardDuty detects threats from account activity and network logs, not data content." },
-        { "text": "Amazon Macie", "why": "Right. Macie uses machine learning and pattern matching to discover sensitive data such as PII in S3." },
-        { "text": "AWS Security Hub", "why": "Wrong. Security Hub aggregates findings from other services; it doesn't scan S3 content itself." }
+        {
+          "text": "Amazon Inspector",
+          "why": "Wrong. Inspector scans EC2, container images and Lambda for software vulnerabilities."
+        },
+        {
+          "text": "Amazon GuardDuty",
+          "why": "Wrong. GuardDuty detects threats from account activity and network logs, not data content."
+        },
+        {
+          "text": "Amazon Macie",
+          "why": "Right. Macie uses machine learning and pattern matching to discover sensitive data such as PII in S3."
+        },
+        {
+          "text": "AWS Security Hub",
+          "why": "Wrong. Security Hub aggregates findings from other services; it doesn't scan S3 content itself."
+        }
       ],
-      "answer": [2],
+      "answer": [
+        2
+      ],
       "src": "Guide p.106",
-      "cards": ["sec-025"]
+      "cards": [
+        "sec-025"
+      ]
     },
     {
       "id": "pq-sec-06",
       "chapter": 15,
       "q": "A financial company must store encryption keys in single-tenant hardware security modules validated at FIPS 140 Level 3, and AWS must not be able to access the keys. Which service meets these requirements?",
       "options": [
-        { "text": "AWS KMS with customer managed keys", "why": "Wrong. KMS runs on HSMs shared across customers and managed by AWS." },
-        { "text": "AWS CloudHSM", "why": "Right. CloudHSM gives dedicated HSMs where you alone manage the keys and users." },
-        { "text": "AWS Secrets Manager", "why": "Wrong. Secrets Manager stores secrets (encrypted with KMS); it isn't a hardware key store." },
-        { "text": "AWS Certificate Manager", "why": "Wrong. ACM manages TLS certificates, not dedicated key hardware." }
+        {
+          "text": "AWS KMS with customer managed keys",
+          "why": "Wrong. KMS runs on HSMs shared across customers and managed by AWS."
+        },
+        {
+          "text": "AWS CloudHSM",
+          "why": "Right. CloudHSM gives dedicated HSMs where you alone manage the keys and users."
+        },
+        {
+          "text": "AWS Secrets Manager",
+          "why": "Wrong. Secrets Manager stores secrets (encrypted with KMS); it isn't a hardware key store."
+        },
+        {
+          "text": "AWS Certificate Manager",
+          "why": "Wrong. ACM manages TLS certificates, not dedicated key hardware."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.104",
-      "cards": ["sec-018", "sec-019"]
+      "cards": [
+        "sec-018",
+        "sec-019"
+      ]
     },
     {
       "id": "pq-sec-07",
       "chapter": 15,
       "q": "An application uploads thousands of objects per second to an S3 bucket that uses SSE-KMS with a customer managed key. Uploads start failing with throttling errors. What should a solutions architect do to fix this with the LEAST cost? (The KMS quota hasn't been raised.)",
       "options": [
-        { "text": "Enable S3 Bucket Keys on the bucket.", "why": "Right. A bucket-level key cuts calls to KMS by up to 99%, so S3 stays under the KMS request quota." },
-        { "text": "Switch the bucket to SSE-C.", "why": "Wrong. It avoids KMS, but the application would have to manage and send keys with every request." },
-        { "text": "Add more prefixes to the bucket.", "why": "Wrong. Prefixes raise S3's request limits; the throttling here comes from KMS." },
-        { "text": "Enable S3 Transfer Acceleration.", "why": "Wrong. It speeds up long-distance uploads; it doesn't reduce KMS calls." }
+        {
+          "text": "Enable S3 Bucket Keys on the bucket.",
+          "why": "Right. A bucket-level key cuts calls to KMS by up to 99%, so S3 stays under the KMS request quota."
+        },
+        {
+          "text": "Switch the bucket to SSE-C.",
+          "why": "Wrong. It avoids KMS, but the application would have to manage and send keys with every request."
+        },
+        {
+          "text": "Add more prefixes to the bucket.",
+          "why": "Wrong. Prefixes raise S3's request limits; the throttling here comes from KMS."
+        },
+        {
+          "text": "Enable S3 Transfer Acceleration.",
+          "why": "Wrong. It speeds up long-distance uploads; it doesn't reduce KMS calls."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.53",
-      "cards": ["s3-033"]
+      "cards": [
+        "s3-033"
+      ]
     },
     {
       "id": "pq-sec-08",
       "chapter": 15,
       "q": "A company uses AWS Organizations and wants AWS WAF rules and security group policies applied automatically to every account, including accounts created in the future. Which service should it use?",
       "options": [
-        { "text": "AWS Firewall Manager", "why": "Right. Firewall Manager applies WAF, Shield Advanced, security group and Network Firewall policies across the Organization, including new accounts." },
-        { "text": "AWS Config", "why": "Wrong. Config can detect missing rules but doesn't deploy them across accounts." },
-        { "text": "AWS CloudFormation StackSets", "why": "Wrong. StackSets can deploy resources across accounts, but you'd have to manage WAF associations yourself; Firewall Manager is built for this." },
-        { "text": "AWS Shield Advanced", "why": "Wrong. Shield Advanced is DDoS protection, not a way to manage rules across accounts." }
+        {
+          "text": "AWS Firewall Manager",
+          "why": "Right. Firewall Manager applies WAF, Shield Advanced, security group and Network Firewall policies across the Organization, including new accounts."
+        },
+        {
+          "text": "AWS Config",
+          "why": "Wrong. Config can detect missing rules but doesn't deploy them across accounts."
+        },
+        {
+          "text": "AWS CloudFormation StackSets",
+          "why": "Wrong. StackSets can deploy resources across accounts, but you'd have to manage WAF associations yourself; Firewall Manager is built for this."
+        },
+        {
+          "text": "AWS Shield Advanced",
+          "why": "Wrong. Shield Advanced is DDoS protection, not a way to manage rules across accounts."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.105",
-      "cards": ["sec-024"]
+      "cards": [
+        "sec-024"
+      ]
     },
     {
       "id": "pq-sec-09",
       "chapter": 15,
       "q": "A company encrypts large files (several GB) with AWS KMS before storing them. A developer's code calls the KMS Encrypt API on each file and fails. What is the correct approach?",
       "options": [
-        { "text": "Request a quota increase for the KMS Encrypt payload size.", "why": "Wrong. The 4 KB payload limit of Encrypt can't be raised." },
-        { "text": "Use envelope encryption: call GenerateDataKey, encrypt the file locally with the data key, and store the encrypted data key with the file.", "why": "Right. KMS only encrypts the small data key; the bulk data is encrypted locally, fast and without size limits." },
-        { "text": "Split each file into 4 KB chunks and call Encrypt for each chunk.", "why": "Wrong. It would technically work but be extremely slow and expensive; envelope encryption exists for this." },
-        { "text": "Use an asymmetric KMS key instead.", "why": "Wrong. Asymmetric keys have even smaller payload limits." }
+        {
+          "text": "Request a quota increase for the KMS Encrypt payload size limit.",
+          "why": "Wrong. The 4 KB payload limit of Encrypt can't be raised."
+        },
+        {
+          "text": "Use envelope encryption: encrypt locally with a data key from GenerateDataKey.",
+          "why": "Right. KMS only encrypts the small data key, which is stored with the file; the bulk data is encrypted locally, fast and without size limits."
+        },
+        {
+          "text": "Split each file into 4 KB chunks and call Encrypt on each chunk.",
+          "why": "Wrong. It would technically work but be extremely slow and expensive; envelope encryption exists for this."
+        },
+        {
+          "text": "Use an asymmetric KMS key, which supports larger payloads.",
+          "why": "Wrong. Asymmetric keys have even smaller payload limits."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.100",
-      "cards": ["sec-031"]
+      "cards": [
+        "sec-031"
+      ]
     },
     {
       "id": "pq-sec-10",
       "chapter": 15,
       "q": "An auditor asks a company for AWS's SOC 2 report and for evidence that the company's own resources meet PCI DSS controls, collected continuously. Which services should the company use?",
       "options": [
-        { "text": "AWS Artifact, to download AWS's SOC 2 report.", "why": "Right. Artifact is the portal for AWS's own compliance reports and agreements." },
-        { "text": "AWS Audit Manager, to collect evidence against a PCI DSS framework.", "why": "Right. Audit Manager maps your resources and activity to framework controls and gathers evidence continuously." },
-        { "text": "Amazon Inspector, to produce the SOC 2 report.", "why": "Wrong. Inspector scans for software vulnerabilities; it doesn't produce compliance reports." },
-        { "text": "AWS Trusted Advisor, to certify PCI DSS compliance.", "why": "Wrong. Trusted Advisor checks best practices; it doesn't certify compliance or collect audit evidence." },
-        { "text": "Amazon Detective, to collect audit evidence.", "why": "Wrong. Detective investigates security findings; it isn't an audit tool." }
+        {
+          "text": "AWS Artifact, to download AWS's SOC 2 report.",
+          "why": "Right. Artifact is the portal for AWS's own compliance reports and agreements."
+        },
+        {
+          "text": "AWS Audit Manager, to collect evidence against a PCI DSS framework.",
+          "why": "Right. Audit Manager maps your resources and activity to framework controls and gathers evidence continuously."
+        },
+        {
+          "text": "Amazon Inspector, to produce the SOC 2 report.",
+          "why": "Wrong. Inspector scans for software vulnerabilities; it doesn't produce compliance reports."
+        },
+        {
+          "text": "AWS Trusted Advisor, to certify PCI DSS compliance.",
+          "why": "Wrong. Trusted Advisor checks best practices; it doesn't certify compliance or collect audit evidence."
+        },
+        {
+          "text": "Amazon Detective, to collect audit evidence.",
+          "why": "Wrong. Detective investigates security findings; it isn't an audit tool."
+        }
       ],
-      "answer": [0, 1],
+      "answer": [
+        0,
+        1
+      ],
       "src": "Guide p.107",
-      "cards": ["sec-027", "sec-032"]
+      "cards": [
+        "sec-027",
+        "sec-032"
+      ]
     }
   ]
 }

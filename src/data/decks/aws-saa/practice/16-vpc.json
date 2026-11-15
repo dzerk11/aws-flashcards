@@ -5,168 +5,369 @@
       "chapter": 16,
       "q": "EC2 instances in private subnets in three Availability Zones download software updates from the internet through a single NAT gateway in one AZ. The company wants the design to stay working if any one AZ fails. What should a solutions architect do?",
       "options": [
-        { "text": "Create a NAT gateway in a public subnet in each AZ, and route each private subnet to the NAT gateway in its own AZ.", "why": "Right. Each AZ gets its own path to the internet, so losing one AZ only affects that AZ." },
-        { "text": "Add a second Elastic IP address to the existing NAT gateway.", "why": "Wrong. More IPs don't make the gateway survive the loss of its AZ." },
-        { "text": "Replace the NAT gateway with a NAT instance in an Auto Scaling group.", "why": "Wrong. It adds management work and is still a single path unless you build per-AZ instances." },
-        { "text": "Attach a second internet gateway to the VPC.", "why": "Wrong. A VPC can only have one internet gateway, and private subnets can't use it directly." }
+        {
+          "text": "Create a NAT gateway in each AZ, and route each private subnet to the one in its AZ.",
+          "why": "Right. Each AZ gets its own path to the internet, so losing one AZ only affects that AZ."
+        },
+        {
+          "text": "Add a second Elastic IP address to the existing NAT gateway for redundancy.",
+          "why": "Wrong. More IPs don't make the gateway survive the loss of its AZ."
+        },
+        {
+          "text": "Replace the NAT gateway with a NAT instance in an Auto Scaling group of one.",
+          "why": "Wrong. It adds management work and is still a single path unless you build per-AZ instances."
+        },
+        {
+          "text": "Attach a second internet gateway to the VPC for the other AZs.",
+          "why": "Wrong. A VPC can only have one internet gateway, and private subnets can't use it directly."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.111",
-      "cards": ["vpc-008"]
+      "cards": [
+        "vpc-008"
+      ]
     },
     {
       "id": "pq-vpc-02",
       "chapter": 16,
       "q": "Application servers in private subnets read and write large amounts of data to Amazon S3 through a NAT gateway. The NAT gateway data processing charges are high. How can the company reduce cost while keeping the traffic private?",
       "options": [
-        { "text": "Create an S3 gateway VPC endpoint and add it to the private subnets' route tables.", "why": "Right. Gateway endpoints for S3 are free and keep traffic on the AWS network, so the NAT charges disappear." },
-        { "text": "Move the servers to public subnets with public IPs.", "why": "Wrong. It removes NAT charges but exposes the servers and isn't private." },
-        { "text": "Use S3 Transfer Acceleration.", "why": "Wrong. It speeds up long-distance transfers over edge locations and adds cost; traffic still goes through NAT." },
-        { "text": "Replace the NAT gateway with a larger one.", "why": "Wrong. NAT gateways scale automatically; size isn't the cost driver, the per-GB charge is." }
+        {
+          "text": "Create an S3 gateway endpoint and add it to the private route tables.",
+          "why": "Right. Gateway endpoints for S3 are free and keep traffic on the AWS network, so the NAT charges disappear."
+        },
+        {
+          "text": "Move the servers to public subnets and give them public IP addresses.",
+          "why": "Wrong. It removes NAT charges but exposes the servers and isn't private."
+        },
+        {
+          "text": "Enable S3 Transfer Acceleration on the buckets.",
+          "why": "Wrong. It speeds up long-distance transfers over edge locations and adds cost; traffic still goes through NAT."
+        },
+        {
+          "text": "Replace the NAT gateway with a NAT instance on a large instance type.",
+          "why": "Wrong. It avoids the per-GB processing fee but adds instance costs and management, and the traffic still leaves through the internet gateway."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.124",
-      "cards": ["vpc-035", "vpc-024"]
+      "cards": [
+        "vpc-035",
+        "vpc-024"
+      ]
     },
     {
       "id": "pq-vpc-03",
       "chapter": 16,
       "q": "On-premises servers connect to a VPC over AWS Site-to-Site VPN. They need private access to Amazon S3 without going over the internet. What should a solutions architect do?",
       "options": [
-        { "text": "Create an S3 gateway endpoint and route on-premises traffic to it.", "why": "Wrong. Gateway endpoints are only reachable from inside the VPC; on-prem traffic can't use them." },
-        { "text": "Create an S3 interface endpoint (AWS PrivateLink) in the VPC and have on-premises servers use its private DNS names or IPs.", "why": "Right. Interface endpoints have private IPs in your subnets, which the VPN can route to." },
-        { "text": "Enable S3 Transfer Acceleration on the bucket.", "why": "Wrong. Transfer Acceleration goes over the public internet to edge locations." },
-        { "text": "Set up VPC peering between the VPC and S3.", "why": "Wrong. S3 isn't in a VPC; you can't peer with it." }
+        {
+          "text": "Create an S3 gateway endpoint and route on-premises traffic to it over the VPN.",
+          "why": "Wrong. Gateway endpoints are only reachable from inside the VPC; on-prem traffic can't use them."
+        },
+        {
+          "text": "Create an S3 interface endpoint in the VPC and use its private IPs from on-premises.",
+          "why": "Right. Interface endpoints have private IPs in your subnets, which the VPN can route to."
+        },
+        {
+          "text": "Enable S3 Transfer Acceleration and use its endpoint from on-premises.",
+          "why": "Wrong. Transfer Acceleration goes over the public internet to edge locations."
+        },
+        {
+          "text": "Set up VPC peering between the VPC and the S3 service.",
+          "why": "Wrong. S3 isn't in a VPC; you can't peer with it."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.120",
-      "cards": ["vpc-025", "vpc-024"]
+      "cards": [
+        "vpc-025",
+        "vpc-024"
+      ]
     },
     {
       "id": "pq-vpc-04",
       "chapter": 16,
       "q": "A web server in a public subnet receives inbound HTTP requests, but clients never get a response. VPC Flow Logs show the inbound traffic ACCEPTED and the outbound response REJECTED. The security group allows inbound port 80. What is the most likely cause?",
       "options": [
-        { "text": "The security group doesn't allow outbound traffic on port 80.", "why": "Wrong. Security groups are stateful: if the inbound request was allowed, the reply is allowed automatically." },
-        { "text": "The network ACL doesn't allow outbound traffic to ephemeral ports (1024–65535).", "why": "Right. NACLs are stateless, so the response to the client's ephemeral port needs its own outbound rule." },
-        { "text": "The route table has no route to the internet gateway.", "why": "Wrong. Then the inbound request wouldn't arrive either." },
-        { "text": "The instance doesn't have an Elastic IP address.", "why": "Wrong. A public IP is enough, and the request did arrive." }
+        {
+          "text": "The security group doesn't allow outbound traffic on port 80.",
+          "why": "Wrong. Security groups are stateful: if the inbound request was allowed, the reply is allowed automatically."
+        },
+        {
+          "text": "The network ACL doesn't allow outbound traffic to ephemeral ports.",
+          "why": "Right. NACLs are stateless, so the response to the client's ephemeral port (1024–65535) needs its own outbound rule."
+        },
+        {
+          "text": "The route table has no route to the internet gateway.",
+          "why": "Wrong. A missing route drops packets but isn't logged as REJECTED; REJECT in Flow Logs comes from a security group or NACL. The subnet is also public."
+        },
+        {
+          "text": "The instance has a public IP but no Elastic IP address.",
+          "why": "Wrong. A public IP is enough, and the request did arrive."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.121",
-      "cards": ["vpc-028", "vpc-012", "vpc-011"]
+      "cards": [
+        "vpc-028",
+        "vpc-012",
+        "vpc-011"
+      ]
     },
     {
       "id": "pq-vpc-05",
       "chapter": 16,
       "q": "A company has 30 VPCs across several accounts and an on-premises data center connected by VPN. All VPCs must be able to reach each other and the data center, and the network must be easy to manage as more VPCs are added. What should a solutions architect recommend?",
       "options": [
-        { "text": "Full-mesh VPC peering plus a VPN connection from each VPC.", "why": "Wrong. 30 VPCs need 435 peering connections and 30 VPNs, which is hard to manage." },
-        { "text": "AWS Transit Gateway shared with AWS RAM, with VPC attachments and one VPN attachment.", "why": "Right. A hub with transitive routing: each VPC and the VPN attach once." },
-        { "text": "VPC peering in a hub-and-spoke layout through a central VPC.", "why": "Wrong. Peering isn't transitive, so spokes can't reach each other or the VPN through the hub." },
-        { "text": "AWS PrivateLink between every pair of VPCs.", "why": "Wrong. PrivateLink exposes individual services, not full network connectivity." }
+        {
+          "text": "Full-mesh VPC peering between all VPCs, plus one VPN connection per VPC.",
+          "why": "Wrong. 30 VPCs need 435 peering connections and 30 VPNs, which is hard to manage."
+        },
+        {
+          "text": "A Transit Gateway shared with AWS RAM, with the VPCs and the VPN attached.",
+          "why": "Right. A hub with transitive routing: each VPC and the VPN attach once."
+        },
+        {
+          "text": "VPC peering in a hub-and-spoke layout, with the VPN on the hub VPC.",
+          "why": "Wrong. Peering isn't transitive, so spokes can't reach each other or the VPN through the hub."
+        },
+        {
+          "text": "AWS PrivateLink endpoint services between every pair of VPCs.",
+          "why": "Wrong. PrivateLink exposes individual services, not full network connectivity."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.115",
-      "cards": ["vpc-016", "vpc-015"]
+      "cards": [
+        "vpc-016",
+        "vpc-015"
+      ]
     },
     {
       "id": "pq-vpc-06",
       "chapter": 16,
       "q": "A SaaS provider wants to offer its API, running behind a Network Load Balancer, privately to hundreds of customer VPCs. Many customers use the same CIDR ranges as the provider. What should the provider use?",
       "options": [
-        { "text": "VPC peering with each customer.", "why": "Wrong. Peering fails with overlapping CIDRs and exposes the whole network." },
-        { "text": "AWS Transit Gateway with each customer's VPC attached.", "why": "Wrong. Overlapping CIDRs break routing, and it would connect customers' networks together." },
-        { "text": "An AWS PrivateLink endpoint service; customers create interface endpoints in their VPCs.", "why": "Right. PrivateLink only exposes the service through an ENI in each customer VPC, so overlapping CIDRs don't matter." },
-        { "text": "A public NLB with security groups allowing customer IP ranges.", "why": "Wrong. That's not private, and customers' outbound IPs vary." }
+        {
+          "text": "VPC peering with each customer VPC, with routes to the NLB subnets.",
+          "why": "Wrong. Peering fails with overlapping CIDRs and exposes the whole network."
+        },
+        {
+          "text": "A Transit Gateway with each customer's VPC attached through RAM.",
+          "why": "Wrong. Overlapping CIDRs break routing, and it would connect customers' networks together."
+        },
+        {
+          "text": "A PrivateLink endpoint service; customers create interface endpoints.",
+          "why": "Right. PrivateLink only exposes the service through an ENI in each customer VPC, so overlapping CIDRs don't matter."
+        },
+        {
+          "text": "A public NLB with security groups allowing customer IP ranges.",
+          "why": "Wrong. That's not private, and customers' outbound IPs vary."
+        }
       ],
-      "answer": [2],
+      "answer": [
+        2
+      ],
       "src": "Guide p.121",
-      "cards": ["vpc-027"]
+      "cards": [
+        "vpc-027"
+      ]
     },
     {
       "id": "pq-vpc-07",
       "chapter": 16,
       "q": "A company needs a dedicated, consistent-latency 10 Gbps connection from its data center to AWS, encrypted in transit. The connection is needed in 3 months. What should a solutions architect recommend?",
       "options": [
-        { "text": "AWS Site-to-Site VPN over the internet.", "why": "Wrong. It's encrypted, but internet latency isn't consistent and each tunnel is limited to about 1.25 Gbps." },
-        { "text": "AWS Direct Connect with a Site-to-Site VPN (IPsec) running over it, or MACsec on a dedicated connection.", "why": "Right. Direct Connect gives consistent private bandwidth, and IPsec or MACsec adds the encryption it lacks on its own." },
-        { "text": "AWS Direct Connect alone, since it's a private connection.", "why": "Wrong. Direct Connect is private but not encrypted." },
-        { "text": "AWS Global Accelerator.", "why": "Wrong. Global Accelerator improves internet traffic to AWS endpoints; it isn't a link to your data center." }
+        {
+          "text": "AWS Site-to-Site VPN over the internet with four tunnels using ECMP.",
+          "why": "Wrong. It's encrypted, but internet latency isn't consistent, and ECMP over VPN needs a Transit Gateway and still isn't dedicated bandwidth."
+        },
+        {
+          "text": "AWS Direct Connect with an IPsec VPN over it (or MACsec).",
+          "why": "Right. Direct Connect gives consistent private bandwidth, and IPsec (or MACsec on dedicated connections) adds the encryption it lacks on its own."
+        },
+        {
+          "text": "AWS Direct Connect alone, since a private connection is encrypted.",
+          "why": "Wrong. Direct Connect is private but not encrypted."
+        },
+        {
+          "text": "AWS Global Accelerator with the data center as an endpoint.",
+          "why": "Wrong. Global Accelerator improves internet traffic to AWS endpoints; it isn't a link to your data center."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.102",
-      "cards": ["sec-010", "vpc-020"]
+      "cards": [
+        "sec-010",
+        "vpc-020"
+      ]
     },
     {
       "id": "pq-vpc-08",
       "chapter": 16,
       "q": "A company's only connection to AWS is a single Direct Connect link. Management wants a backup in case it fails, at the lowest cost. What should a solutions architect do?",
       "options": [
-        { "text": "Order a second Direct Connect connection at the same location.", "why": "Wrong. It adds resilience but is the expensive option, and the same location is a shared risk." },
-        { "text": "Set up a Site-to-Site VPN as a backup path.", "why": "Right. A VPN over the internet is the cheap standby path when Direct Connect fails." },
-        { "text": "Use AWS Snowball for data during outages.", "why": "Wrong. Snowball moves bulk data offline; it isn't a network backup." },
-        { "text": "Enable Direct Connect gateway.", "why": "Wrong. A DX gateway connects one link to many Regions; it doesn't add a backup path." }
+        {
+          "text": "Order a second Direct Connect connection at the same location.",
+          "why": "Wrong. It adds resilience but is the expensive option, and the same location is a shared risk."
+        },
+        {
+          "text": "Set up a Site-to-Site VPN as a backup path.",
+          "why": "Right. A VPN over the internet is the cheap standby path when Direct Connect fails."
+        },
+        {
+          "text": "Use AWS Snowball for data during outages.",
+          "why": "Wrong. Snowball moves bulk data offline; it isn't a network backup."
+        },
+        {
+          "text": "Enable Direct Connect gateway.",
+          "why": "Wrong. A DX gateway connects one link to many Regions; it doesn't add a backup path."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.117",
-      "cards": ["vpc-023"]
+      "cards": [
+        "vpc-023"
+      ]
     },
     {
       "id": "pq-vpc-09",
       "chapter": 16,
       "q": "A subnet needs at least 29 usable IP addresses for instances. What is the smallest CIDR block that works?",
       "options": [
-        { "text": "/28", "why": "Wrong. 16 addresses minus 5 reserved = 11 usable." },
-        { "text": "/27", "why": "Wrong. 32 addresses minus 5 reserved = 27 usable, two short." },
-        { "text": "/26", "why": "Right. 64 addresses minus 5 reserved = 59 usable." },
-        { "text": "/25", "why": "Wrong. It works (123 usable) but isn't the smallest." }
+        {
+          "text": "/28",
+          "why": "Wrong. 16 addresses minus 5 reserved = 11 usable."
+        },
+        {
+          "text": "/27",
+          "why": "Wrong. 32 addresses minus 5 reserved = 27 usable, two short."
+        },
+        {
+          "text": "/26",
+          "why": "Right. 64 addresses minus 5 reserved = 59 usable."
+        },
+        {
+          "text": "/25",
+          "why": "Wrong. It works (123 usable) but isn't the smallest."
+        }
       ],
-      "answer": [2],
+      "answer": [
+        2
+      ],
       "src": "Guide p.110",
-      "cards": ["vpc-005", "vpc-004"]
+      "cards": [
+        "vpc-005",
+        "vpc-004"
+      ]
     },
     {
       "id": "pq-vpc-10",
       "chapter": 16,
       "q": "A security team must block a single malicious IP address from reaching any instance in a subnet. Instances use several different security groups. What is the simplest solution?",
       "options": [
-        { "text": "Add a deny rule for the IP to every security group.", "why": "Wrong. Security groups only support allow rules." },
-        { "text": "Add a deny rule for the IP to the subnet's network ACL, numbered before the allow rules.", "why": "Right. NACLs support deny rules and apply to the whole subnet; lower numbers are evaluated first." },
-        { "text": "Remove the route to the internet gateway.", "why": "Wrong. That blocks everyone, not one IP." },
-        { "text": "Use Amazon GuardDuty to block the IP.", "why": "Wrong. GuardDuty detects threats but doesn't block traffic itself." }
+        {
+          "text": "Add a deny rule for the IP to each of the instances' security groups.",
+          "why": "Wrong. Security groups only support allow rules."
+        },
+        {
+          "text": "Add a deny rule for the IP to the subnet's network ACL, before the allows.",
+          "why": "Right. NACLs support deny rules and apply to the whole subnet; lower-numbered rules are evaluated first."
+        },
+        {
+          "text": "Remove the subnet's route to the internet gateway.",
+          "why": "Wrong. That blocks everyone, not one IP."
+        },
+        {
+          "text": "Enable Amazon GuardDuty to block the IP automatically.",
+          "why": "Wrong. GuardDuty detects threats but doesn't block traffic itself."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.114",
-      "cards": ["vpc-014", "vpc-011"]
+      "cards": [
+        "vpc-014",
+        "vpc-011"
+      ]
     },
     {
       "id": "pq-vpc-11",
       "chapter": 16,
       "q": "A company wants to inspect all traffic between its VPCs and the internet with a managed service that supports stateful rules, intrusion prevention and domain-name allow lists. What should a solutions architect use?",
       "options": [
-        { "text": "Security groups and network ACLs", "why": "Wrong. They filter by IP and port only, with no intrusion prevention or domain filtering." },
-        { "text": "AWS WAF", "why": "Wrong. WAF protects HTTP applications on ALB, API Gateway or CloudFront, not all VPC traffic." },
-        { "text": "AWS Network Firewall", "why": "Right. It's a managed VPC firewall with stateful rules, IPS and domain lists." },
-        { "text": "VPC Traffic Mirroring", "why": "Wrong. Mirroring copies traffic for analysis; it doesn't block anything." }
+        {
+          "text": "Security groups and network ACLs",
+          "why": "Wrong. They filter by IP and port only, with no intrusion prevention or domain filtering."
+        },
+        {
+          "text": "AWS WAF",
+          "why": "Wrong. WAF protects HTTP applications on ALB, API Gateway or CloudFront, not all VPC traffic."
+        },
+        {
+          "text": "AWS Network Firewall",
+          "why": "Right. It's a managed VPC firewall with stateful rules, IPS and domain lists."
+        },
+        {
+          "text": "VPC Traffic Mirroring",
+          "why": "Wrong. Mirroring copies traffic for analysis; it doesn't block anything."
+        }
       ],
-      "answer": [2],
+      "answer": [
+        2
+      ],
       "src": "Guide p.122",
-      "cards": ["vpc-031"]
+      "cards": [
+        "vpc-031"
+      ]
     },
     {
       "id": "pq-vpc-12",
       "chapter": 16,
       "q": "Instances in a dual-stack subnet (IPv4 and IPv6) suddenly can't be launched, with an error about insufficient addresses. The subnet still has plenty of IPv6 addresses. What should a solutions architect do?",
       "options": [
-        { "text": "Disable IPv4 on the subnet so instances use only IPv6.", "why": "Wrong. IPv4 can't be turned off in a dual-stack subnet; instances still need an IPv4 address." },
-        { "text": "Add a secondary IPv4 CIDR to the VPC and create a new subnet with it.", "why": "Right. The subnet has run out of IPv4 addresses, so you need more IPv4 space." },
-        { "text": "Add an egress-only internet gateway.", "why": "Wrong. That controls outbound IPv6 traffic; it doesn't add addresses." },
-        { "text": "Assign a larger IPv6 CIDR block.", "why": "Wrong. IPv6 isn't what ran out." }
+        {
+          "text": "Disable IPv4 on the subnet so new instances use only IPv6.",
+          "why": "Wrong. IPv4 can't be turned off in a dual-stack subnet; instances still need an IPv4 address."
+        },
+        {
+          "text": "Add a secondary IPv4 CIDR to the VPC and a new subnet.",
+          "why": "Right. The subnet has run out of IPv4 addresses, so you need more IPv4 space."
+        },
+        {
+          "text": "Add an egress-only internet gateway to the VPC.",
+          "why": "Wrong. That controls outbound IPv6 traffic; it doesn't add addresses."
+        },
+        {
+          "text": "Assign a larger IPv6 CIDR block to the subnet.",
+          "why": "Wrong. IPv6 isn't what ran out."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.123",
-      "cards": ["vpc-032", "vpc-003"]
+      "cards": [
+        "vpc-032",
+        "vpc-003"
+      ]
     }
   ]
 }

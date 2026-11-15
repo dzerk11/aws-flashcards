@@ -5,112 +5,244 @@
       "chapter": 10,
       "q": "A company wants to run containerized microservices without managing servers or clusters of EC2 instances. It doesn't use Kubernetes today. What should a solutions architect recommend?",
       "options": [
-        { "text": "Amazon ECS with AWS Fargate.", "why": "Right. Fargate runs containers without servers, and ECS is the simpler orchestrator when Kubernetes isn't required." },
-        { "text": "Amazon EKS with self-managed nodes.", "why": "Wrong. You'd manage the nodes and Kubernetes itself." },
-        { "text": "Amazon ECS on EC2 instances.", "why": "Wrong. You'd manage the EC2 instances." },
-        { "text": "Docker on EC2 in an Auto Scaling group.", "why": "Wrong. No orchestration and all the servers to manage." }
+        {
+          "text": "Amazon ECS with AWS Fargate.",
+          "why": "Right. Fargate runs containers without servers, and ECS is the simpler orchestrator when Kubernetes isn't required."
+        },
+        {
+          "text": "Amazon EKS with self-managed nodes.",
+          "why": "Wrong. You'd manage the nodes and Kubernetes itself."
+        },
+        {
+          "text": "Amazon ECS on EC2 instances.",
+          "why": "Wrong. You'd manage the EC2 instances."
+        },
+        {
+          "text": "Docker on EC2 in an Auto Scaling group.",
+          "why": "Wrong. No orchestration and all the servers to manage."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.71",
-      "cards": ["ctr-001", "ctr-003"]
+      "cards": [
+        "ctr-001",
+        "ctr-003"
+      ]
     },
     {
       "id": "pq-ctr-02",
       "chapter": 10,
       "q": "ECS tasks on Fargate need to read messages from SQS and write to DynamoDB. Each service should have only the permissions it needs. How should permissions be granted?",
       "options": [
-        { "text": "Create an IAM task role per service with only the required permissions, set in each task definition.", "why": "Right. Task roles give each task its own least-privilege credentials." },
-        { "text": "Give the permissions to the EC2 instance profile.", "why": "Wrong. Fargate has no instance profile, and it would give every task the same rights." },
-        { "text": "Store access keys as environment variables in the task definition.", "why": "Wrong. Long-term keys in configuration can leak." },
-        { "text": "Use one shared task role with all the permissions.", "why": "Wrong. It breaks least privilege." }
+        {
+          "text": "Create an IAM task role per service with only its permissions, set in its task definition.",
+          "why": "Right. Task roles give each task its own least-privilege credentials."
+        },
+        {
+          "text": "Grant the permissions to the ECS task execution role shared by all services.",
+          "why": "Wrong. The execution role is for ECS itself (pulling images, writing logs), and sharing it gives every service the same rights."
+        },
+        {
+          "text": "Store an IAM user's access keys in Secrets Manager and inject them as environment variables.",
+          "why": "Wrong. Long-term keys can leak and must be rotated; task roles give temporary credentials."
+        },
+        {
+          "text": "Use one shared task role with all the permissions for every service.",
+          "why": "Wrong. It breaks least privilege."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.71",
-      "cards": ["ctr-004"]
+      "cards": [
+        "ctr-004"
+      ]
     },
     {
       "id": "pq-ctr-03",
       "chapter": 10,
       "q": "A company already runs its applications on Kubernetes on-premises and wants to move them to AWS with minimal changes, keeping its Kubernetes manifests and tools. What should a solutions architect recommend?",
       "options": [
-        { "text": "Amazon EKS", "why": "Right. EKS is managed Kubernetes, so existing manifests and tools keep working." },
-        { "text": "Amazon ECS", "why": "Wrong. ECS uses its own task definitions, so the manifests would need rewriting." },
-        { "text": "AWS App Runner", "why": "Wrong. It's for simple web apps and doesn't use Kubernetes." },
-        { "text": "AWS Lambda", "why": "Wrong. It would mean redesigning the applications." }
+        {
+          "text": "Amazon EKS",
+          "why": "Right. EKS is managed Kubernetes, so existing manifests and tools keep working."
+        },
+        {
+          "text": "Amazon ECS",
+          "why": "Wrong. ECS uses its own task definitions, so the manifests would need rewriting."
+        },
+        {
+          "text": "AWS App Runner",
+          "why": "Wrong. It's for simple web apps and doesn't use Kubernetes."
+        },
+        {
+          "text": "AWS Lambda",
+          "why": "Wrong. It would mean redesigning the applications."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.71",
-      "cards": ["ctr-001", "ctr-011"]
+      "cards": [
+        "ctr-001",
+        "ctr-011"
+      ]
     },
     {
       "id": "pq-ana-01",
       "chapter": 12,
       "q": "A company stores application logs as CSV files in S3 and wants to run occasional SQL queries on them without managing infrastructure, at the lowest cost. What should a solutions architect recommend?",
       "options": [
-        { "text": "Amazon Athena, with the data converted to partitioned Parquet using AWS Glue.", "why": "Right. Athena is serverless and charges per data scanned; Parquet and partitions cut the data scanned." },
-        { "text": "Load the logs into Amazon Redshift.", "why": "Wrong. A running cluster costs money all the time, which doesn't suit occasional queries." },
-        { "text": "Amazon EMR with Spark.", "why": "Wrong. It works but means running clusters for occasional queries." },
-        { "text": "Amazon RDS for PostgreSQL.", "why": "Wrong. You'd load the data and pay for an instance continuously." }
+        {
+          "text": "Amazon Athena, with the data converted to partitioned Parquet.",
+          "why": "Right. Athena is serverless and charges per data scanned; Parquet and partitions cut the data scanned."
+        },
+        {
+          "text": "Load the logs nightly into an Amazon Redshift cluster.",
+          "why": "Wrong. A running cluster costs money all the time, which doesn't suit occasional queries."
+        },
+        {
+          "text": "An Amazon EMR cluster running Spark SQL.",
+          "why": "Wrong. It works but means running clusters for occasional queries."
+        },
+        {
+          "text": "Amazon RDS for PostgreSQL with the logs imported.",
+          "why": "Wrong. You'd load the data and pay for an instance continuously."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.84",
-      "cards": ["ana-002", "ana-003", "ana-008"]
+      "cards": [
+        "ana-002",
+        "ana-003",
+        "ana-008"
+      ]
     },
     {
       "id": "pq-ana-02",
       "chapter": 12,
       "q": "A data lake on S3 is queried with Athena, Redshift Spectrum and EMR. The company needs to grant analysts access to specific tables, columns and rows, managed in one place. What should a solutions architect use?",
       "options": [
-        { "text": "AWS Lake Formation", "why": "Right. It manages table, column and row-level permissions centrally and enforces them in the query engines." },
-        { "text": "S3 bucket policies per prefix", "why": "Wrong. They work on objects and prefixes, not columns or rows." },
-        { "text": "IAM policies on Athena", "why": "Wrong. They control API access, not fine-grained data access across engines." },
-        { "text": "Amazon Macie", "why": "Wrong. Macie finds sensitive data; it doesn't grant access." }
+        {
+          "text": "AWS Lake Formation",
+          "why": "Right. It manages table, column and row-level permissions centrally and enforces them in the query engines."
+        },
+        {
+          "text": "S3 bucket policies per prefix",
+          "why": "Wrong. They work on objects and prefixes, not columns or rows."
+        },
+        {
+          "text": "IAM policies on Athena",
+          "why": "Wrong. They control API access, not fine-grained data access across engines."
+        },
+        {
+          "text": "Amazon Macie",
+          "why": "Wrong. Macie finds sensitive data; it doesn't grant access."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.89",
-      "cards": ["ana-016"]
+      "cards": [
+        "ana-016"
+      ]
     },
     {
       "id": "pq-ana-03",
       "chapter": 12,
       "q": "A company needs full-text search with partial matches across product data stored in DynamoDB, while DynamoDB stays the main database. What should a solutions architect do?",
       "options": [
-        { "text": "Stream changes with DynamoDB Streams to a Lambda function that indexes them into Amazon OpenSearch Service.", "why": "Right. OpenSearch handles full-text search, and Streams keeps the index in sync automatically." },
-        { "text": "Add a global secondary index on every attribute.", "why": "Wrong. Indexes support exact key queries, not full-text or partial matches." },
-        { "text": "Use DynamoDB Scan with a filter expression.", "why": "Wrong. Scans read the whole table: slow and expensive." },
-        { "text": "Use Amazon Athena on the table.", "why": "Wrong. Athena can query it with federation but isn't a low-latency search engine." }
+        {
+          "text": "Index changes from DynamoDB Streams into Amazon OpenSearch Service.",
+          "why": "Right. OpenSearch handles full-text and partial-match search, and Streams (with Lambda, or AWS's zero-ETL integration) keeps the index in sync."
+        },
+        {
+          "text": "Add a global secondary index on every searchable attribute.",
+          "why": "Wrong. Indexes support exact key queries, not full-text or partial matches."
+        },
+        {
+          "text": "Use DynamoDB Scan with a contains() filter expression.",
+          "why": "Wrong. Scans read the whole table: slow and expensive."
+        },
+        {
+          "text": "Query the table with Amazon Athena federated queries.",
+          "why": "Wrong. Athena can query it with federation but isn't a low-latency search engine."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.87",
-      "cards": ["ana-009"]
+      "cards": [
+        "ana-009"
+      ]
     },
     {
       "id": "pq-ana-04",
       "chapter": 12,
       "q": "A company already uses Apache Kafka on-premises for event streaming and wants a managed equivalent on AWS without changing its producers and consumers. What should it use?",
       "options": [
-        { "text": "Amazon MSK (Managed Streaming for Apache Kafka)", "why": "Right. MSK is managed Kafka, so existing Kafka clients keep working." },
-        { "text": "Amazon Kinesis Data Streams", "why": "Wrong. It has its own API, so producers and consumers would need changes." },
-        { "text": "Amazon SQS", "why": "Wrong. It's a queue with a different model and API." },
-        { "text": "Amazon MQ", "why": "Wrong. It's a message broker for ActiveMQ and RabbitMQ, not Kafka." }
+        {
+          "text": "Amazon MSK",
+          "why": "Right. MSK is managed Apache Kafka, so existing Kafka clients keep working."
+        },
+        {
+          "text": "Amazon Kinesis Data Streams",
+          "why": "Wrong. It has its own API, so producers and consumers would need changes."
+        },
+        {
+          "text": "Amazon SQS FIFO",
+          "why": "Wrong. It's a queue with a different model and API."
+        },
+        {
+          "text": "Amazon MQ",
+          "why": "Wrong. It's a message broker for ActiveMQ and RabbitMQ, not Kafka."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.90",
-      "cards": ["ana-018"]
+      "cards": [
+        "ana-018"
+      ]
     },
     {
       "id": "pq-ml-01",
       "chapter": 13,
       "q": "A company receives thousands of scanned invoices a day and needs to extract supplier names, totals and line items from tables and forms automatically. Which service should it use?",
       "options": [
-        { "text": "Amazon Textract", "why": "Right. Textract extracts text, form fields and tables from scanned documents." },
-        { "text": "Amazon Rekognition", "why": "Wrong. It analyses images and video (objects, faces), not document structure." },
-        { "text": "Amazon Comprehend", "why": "Wrong. It analyses the meaning of text you already have; it doesn't read scans." },
-        { "text": "Amazon Transcribe", "why": "Wrong. It converts speech to text." }
+        {
+          "text": "Amazon Textract",
+          "why": "Right. Textract extracts text, form fields and tables from scanned documents."
+        },
+        {
+          "text": "Amazon Rekognition",
+          "why": "Wrong. It analyses images and video (objects, faces), not document structure."
+        },
+        {
+          "text": "Amazon Comprehend",
+          "why": "Wrong. It analyses the meaning of text you already have; it doesn't read scans."
+        },
+        {
+          "text": "Amazon Transcribe",
+          "why": "Wrong. It converts speech to text."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.92",
-      "cards": ["ml-005"]
+      "cards": [
+        "ml-005"
+      ]
     }
   ]
 }

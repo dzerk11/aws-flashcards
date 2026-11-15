@@ -5,140 +5,307 @@
       "chapter": 1,
       "q": "A company uses AWS Organizations with dozens of accounts. The security team must make sure that no one in any member account, including account administrators, can disable AWS CloudTrail. What should a solutions architect do?",
       "options": [
-        { "text": "Attach a service control policy (SCP) to the root OU that denies cloudtrail:StopLogging and cloudtrail:DeleteTrail.", "why": "Right. An SCP limits every principal in the member accounts, including their admins and root user, and new accounts inherit it automatically." },
-        { "text": "Create an IAM policy that denies the CloudTrail actions and attach it to every IAM group in every account.", "why": "Wrong. Account admins could detach or edit the policy, and new users or roles wouldn't get it." },
-        { "text": "Add a permission boundary to every administrator role that excludes CloudTrail actions.", "why": "Wrong. Boundaries apply per user or role and must be set on each one. Admins could create roles without a boundary." },
-        { "text": "Enable AWS Config with a managed rule that checks that CloudTrail is enabled.", "why": "Wrong. Config only detects the change after it happens; it doesn't prevent it." }
+        {
+          "text": "Attach a service control policy (SCP) to the root OU that denies cloudtrail:StopLogging and cloudtrail:DeleteTrail.",
+          "why": "Right. An SCP limits every principal in the member accounts, including their admins and root user, and new accounts inherit it automatically."
+        },
+        {
+          "text": "Create an IAM policy that denies the CloudTrail actions and attach it to every IAM group in every account.",
+          "why": "Wrong. Account admins could detach or edit the policy, and new users or roles wouldn't get it."
+        },
+        {
+          "text": "Add a permission boundary to every administrator role that excludes CloudTrail actions.",
+          "why": "Wrong. Boundaries apply per user or role and must be set on each one. Admins could create roles without a boundary."
+        },
+        {
+          "text": "Enable AWS Config with a managed rule that checks that CloudTrail is enabled.",
+          "why": "Wrong. Config only detects the change after it happens; it doesn't prevent it."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.10",
-      "cards": ["iam-020", "iam-014"]
+      "cards": [
+        "iam-020",
+        "iam-014"
+      ]
     },
     {
       "id": "pq-iam-02",
       "chapter": 1,
       "q": "An application running on Amazon EC2 instances needs to read objects from an S3 bucket in the same account. What is the MOST secure way to give the application access?",
       "options": [
-        { "text": "Create an IAM user, generate access keys, and store them in the application's configuration file.", "why": "Wrong. Long-term keys on disk can leak and must be rotated by hand." },
-        { "text": "Create an IAM role with read access to the bucket and attach it to the instances through an instance profile.", "why": "Right. The instances get temporary credentials that rotate automatically, with nothing stored on disk." },
-        { "text": "Store access keys in the EC2 user data and export them as environment variables at boot.", "why": "Wrong. User data isn't secret: anyone who can view the instance attributes can read it." },
-        { "text": "Make the bucket public and restrict access with the aws:SourceIp condition to the instances' public IPs.", "why": "Wrong. Making data public is never the secure answer, and public IPs can change." }
+        {
+          "text": "Create an IAM user, generate access keys, and store them in the application's configuration file.",
+          "why": "Wrong. Long-term keys on disk can leak and must be rotated by hand."
+        },
+        {
+          "text": "Create an IAM role with read access to the bucket and attach it to the instances through an instance profile.",
+          "why": "Right. The instances get temporary credentials that rotate automatically, with nothing stored on disk."
+        },
+        {
+          "text": "Store access keys in the EC2 user data and export them as environment variables at boot.",
+          "why": "Wrong. User data isn't secret: anyone who can view the instance attributes can read it."
+        },
+        {
+          "text": "Make the bucket public and restrict access with the aws:SourceIp condition to the instances' public IPs.",
+          "why": "Wrong. Making data public is never the secure answer, and public IPs can change."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.7",
-      "cards": ["s3-006", "iam-010"]
+      "cards": [
+        "s3-006",
+        "iam-010"
+      ]
     },
     {
       "id": "pq-iam-03",
       "chapter": 1,
       "q": "A developer team needs to create IAM roles for their Lambda functions. The security team wants to make sure that no role the developers create can ever have more permissions than a defined set, so developers can't escalate their own privileges. Which solution meets this requirement?",
       "options": [
-        { "text": "Require that every role the developers create has a specific permission boundary attached, enforced with an iam:PermissionsBoundary condition.", "why": "Right. The boundary caps the maximum permissions of each role, and the condition stops developers from creating roles without it." },
-        { "text": "Attach an SCP to the developers' account that allows only Lambda actions.", "why": "Wrong. An SCP limits the whole account, which would break the developers' other work and doesn't target the roles they create." },
-        { "text": "Use IAM Access Analyzer to review every new role weekly.", "why": "Wrong. A review only finds problems after the fact; it doesn't prevent escalation." },
-        { "text": "Give the developers the AWS managed policy PowerUserAccess.", "why": "Wrong. PowerUserAccess excludes IAM management, so developers couldn't create the roles at all." }
+        {
+          "text": "Require a permission boundary on every role the developers create, enforced with an iam:PermissionsBoundary condition.",
+          "why": "Right. The boundary caps the maximum permissions of each role, and the condition stops developers from creating roles without it."
+        },
+        {
+          "text": "Attach an SCP to the developers' account that allows only Lambda and IAM role actions, so they can't use other services.",
+          "why": "Wrong. An SCP limits the whole account; it can't limit what the roles developers create are allowed to do, so escalation through IAM is still possible."
+        },
+        {
+          "text": "Use IAM Access Analyzer policy validation to review every new role, and delete roles that grant too much.",
+          "why": "Wrong. Reviewing only finds problems after the role exists; it doesn't prevent escalation."
+        },
+        {
+          "text": "Give the developers the AWS managed PowerUserAccess policy, which already excludes IAM changes.",
+          "why": "Wrong. PowerUserAccess blocks IAM management, so developers couldn't create the roles at all."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.9",
-      "cards": ["iam-019"]
+      "cards": [
+        "iam-019"
+      ]
     },
     {
       "id": "pq-iam-04",
       "chapter": 1,
       "q": "A company has 40 AWS accounts in AWS Organizations. Employees sign in with the corporate Microsoft Active Directory. The company wants a single sign-on experience for all accounts with the LEAST operational overhead. What should a solutions architect recommend?",
       "options": [
-        { "text": "Create IAM users in each account that match the AD usernames.", "why": "Wrong. 40 accounts of duplicated users is the opposite of single sign-on and doesn't scale." },
-        { "text": "Set up SAML federation with a separate IAM identity provider and roles in each of the 40 accounts.", "why": "Wrong. It works, but you'd configure and maintain it 40 times." },
-        { "text": "Use AWS IAM Identity Center connected to Active Directory, and assign permission sets to groups for each account.", "why": "Right. One login for every account in the Organization, with access managed centrally through permission sets." },
-        { "text": "Use Amazon Cognito user pools federated with Active Directory.", "why": "Wrong. Cognito is for end users of your applications, not for workforce access to AWS accounts." }
+        {
+          "text": "Create IAM users in each account that match the AD usernames.",
+          "why": "Wrong. 40 accounts of duplicated users is the opposite of single sign-on and doesn't scale."
+        },
+        {
+          "text": "Set up SAML federation with a separate IAM identity provider and roles in each of the 40 accounts.",
+          "why": "Wrong. It works, but you'd configure and maintain it 40 times."
+        },
+        {
+          "text": "Use AWS IAM Identity Center connected to Active Directory, and assign permission sets to groups for each account.",
+          "why": "Right. One login for every account in the Organization, with access managed centrally through permission sets."
+        },
+        {
+          "text": "Use Amazon Cognito user pools federated with Active Directory.",
+          "why": "Wrong. Cognito is for end users of your applications, not for workforce access to AWS accounts."
+        }
       ],
-      "answer": [2],
+      "answer": [
+        2
+      ],
       "src": "Guide p.12",
-      "cards": ["iam-024"]
+      "cards": [
+        "iam-024"
+      ]
     },
     {
       "id": "pq-iam-05",
       "chapter": 1,
       "q": "A company's data analytics account (Account A) must read items from a DynamoDB table in Account A and, in the same process, write the results to an S3 bucket in Account B. The process runs as a role in Account A. How should cross-account access be granted?",
       "options": [
-        { "text": "Have the process assume a role in Account B that can write to the bucket.", "why": "Wrong. While in Account B's role, the process loses Account A's permissions, so it can't read DynamoDB at the same time." },
-        { "text": "Add a bucket policy in Account B that allows the Account A role to write to the bucket.", "why": "Right. With a resource-based policy the process keeps its own identity and permissions, so it can use both accounts at once." },
-        { "text": "Enable S3 Cross-Region Replication from Account A to Account B.", "why": "Wrong. Replication copies existing objects between buckets; it doesn't give the process access." },
-        { "text": "Share the bucket with AWS Resource Access Manager.", "why": "Wrong. RAM shares resources like subnets and Transit Gateways, not S3 buckets." }
+        {
+          "text": "Have the process assume a role in Account B that can write to the bucket.",
+          "why": "Wrong. While in Account B's role, the process loses Account A's permissions, so it can't read DynamoDB at the same time."
+        },
+        {
+          "text": "Add a bucket policy in Account B that allows the Account A role to write to the bucket.",
+          "why": "Right. With a resource-based policy the process keeps its own identity and permissions, so it can use both accounts at once."
+        },
+        {
+          "text": "Enable S3 Cross-Region Replication from Account A to Account B.",
+          "why": "Wrong. Replication copies existing objects between buckets; it doesn't give the process access."
+        },
+        {
+          "text": "Share the bucket with AWS Resource Access Manager.",
+          "why": "Wrong. RAM shares resources like subnets and Transit Gateways, not S3 buckets."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.9",
-      "cards": ["iam-017", "iam-011"]
+      "cards": [
+        "iam-017",
+        "iam-011"
+      ]
     },
     {
       "id": "pq-iam-06",
       "chapter": 1,
       "q": "A company wants to make sure that S3 buckets and KMS keys in all of its accounts can only be accessed by principals from its own AWS Organization, even if someone writes a resource policy that grants access to an external account. Which feature enforces this centrally?",
       "options": [
-        { "text": "Service control policies (SCPs).", "why": "Wrong. SCPs only limit principals inside your accounts. They can't stop an outside account that a resource policy lets in." },
-        { "text": "Resource control policies (RCPs) with a condition on aws:PrincipalOrgID.", "why": "Right. RCPs limit what can be done to your resources by anyone, which is how you build a data perimeter across the Organization." },
-        { "text": "IAM permission boundaries on every role.", "why": "Wrong. Boundaries limit your own roles, not external principals." },
-        { "text": "Amazon Macie scanning of every bucket.", "why": "Wrong. Macie finds sensitive data; it doesn't control access." }
+        {
+          "text": "Service control policies (SCPs) that deny s3:* and kms:* to principals outside the Organization.",
+          "why": "Wrong. SCPs only limit principals inside your own accounts; they can't restrict an outside account that a resource policy lets in."
+        },
+        {
+          "text": "Resource control policies (RCPs) with a condition on aws:PrincipalOrgID.",
+          "why": "Right. RCPs limit what can be done to your resources by anyone, which is how you build a data perimeter across the Organization."
+        },
+        {
+          "text": "IAM permission boundaries on every role, limiting S3 and KMS access to the Organization.",
+          "why": "Wrong. Boundaries limit your own roles, not external principals."
+        },
+        {
+          "text": "Amazon Macie with automated discovery, alerting when a bucket is shared outside the Organization.",
+          "why": "Wrong. Macie finds sensitive data and reports on bucket exposure; it doesn't block access."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.11",
-      "cards": ["iam-022", "s3-037"]
+      "cards": [
+        "iam-022",
+        "s3-037"
+      ]
     },
     {
       "id": "pq-iam-07",
       "chapter": 1,
       "q": "A mobile application lets users sign in with Google. After sign-in, the app must upload photos directly to Amazon S3, and each user may only write to their own prefix. What should a solutions architect use?",
       "options": [
-        { "text": "Create an IAM user per app user and embed the access keys in the app.", "why": "Wrong. Embedding keys in an app is insecure, and IAM users don't scale to app users." },
-        { "text": "Use an Amazon Cognito identity pool to exchange the Google login for temporary AWS credentials, with an IAM policy that uses the identity ID as a variable in the S3 prefix.", "why": "Right. Identity pools hand out temporary credentials, and policy variables scope each user to their own prefix." },
-        { "text": "Generate a pre-signed URL for the whole bucket once a day and ship it with the app.", "why": "Wrong. A pre-signed URL is for one object, and sharing one URL gives every user the same access." },
-        { "text": "Call STS AssumeRoleWithSAML from the app.", "why": "Wrong. SAML is for corporate federation; Google logins use OIDC, and Cognito is the recommended way for apps." }
+        {
+          "text": "Create an IAM user for each app user at sign-up, and return its access keys to the app over HTTPS.",
+          "why": "Wrong. IAM users don't scale to app users, and long-term keys on phones can be extracted."
+        },
+        {
+          "text": "Use an Amazon Cognito identity pool for temporary credentials, with a policy that uses the identity ID in the S3 prefix.",
+          "why": "Right. Identity pools hand out temporary credentials, and policy variables scope each user to their own prefix."
+        },
+        {
+          "text": "Have a backend generate a pre-signed URL for the whole bucket once a day, and send it to every app.",
+          "why": "Wrong. A pre-signed URL is for one object, and sharing one URL gives every user the same access."
+        },
+        {
+          "text": "Call STS AssumeRoleWithSAML from the app with the Google token, assuming a role scoped to the user's prefix.",
+          "why": "Wrong. Google logins use OIDC, not SAML, and the recommended way for mobile apps is Cognito."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.81",
-      "cards": ["sls-027", "sls-028", "iam-027"]
+      "cards": [
+        "sls-027",
+        "sls-028",
+        "iam-027"
+      ]
     },
     {
       "id": "pq-iam-08",
       "chapter": 1,
       "q": "An IAM policy allows s3:ListBucket and s3:GetObject with the resource arn:aws:s3:::reports-bucket/*. Users with this policy get Access Denied when they list the bucket's contents. Why?",
       "options": [
-        { "text": "s3:ListBucket applies to the bucket itself, so it needs the resource arn:aws:s3:::reports-bucket.", "why": "Right. Listing is an action on the bucket, while getting an object is an action on the objects, so the two need different ARNs." },
-        { "text": "The bucket has versioning enabled, which blocks listing.", "why": "Wrong. Versioning has no effect on list permissions." },
-        { "text": "S3 Block Public Access is on.", "why": "Wrong. Block Public Access only affects public access, not authenticated IAM users." },
-        { "text": "IAM policies can't grant S3 permissions; only bucket policies can.", "why": "Wrong. Identity-based policies grant S3 access all the time." }
+        {
+          "text": "s3:ListBucket applies to the bucket itself, so it needs the resource arn:aws:s3:::reports-bucket.",
+          "why": "Right. Listing is an action on the bucket, while getting an object is an action on the objects, so the two need different ARNs."
+        },
+        {
+          "text": "The bucket has versioning enabled, so listing requires s3:ListBucketVersions.",
+          "why": "Wrong. ListBucketVersions is only for listing versions; normal listing still uses s3:ListBucket on the bucket ARN."
+        },
+        {
+          "text": "S3 Block Public Access is on, which blocks list operations from IAM users.",
+          "why": "Wrong. Block Public Access only affects public access, not authenticated IAM users."
+        },
+        {
+          "text": "Bucket listing must be granted in a bucket policy; IAM policies can only grant object actions.",
+          "why": "Wrong. Identity-based policies can grant both bucket and object actions."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.8",
-      "cards": ["iam-016"]
+      "cards": [
+        "iam-016"
+      ]
     },
     {
       "id": "pq-iam-09",
       "chapter": 1,
       "q": "A company wants to set up a new multi-account environment that follows AWS best practices, with guardrails that prevent and detect non-compliant changes, and an account factory for creating new accounts. Which service provides this with the LEAST effort?",
       "options": [
-        { "text": "AWS Organizations with hand-written SCPs.", "why": "Wrong. It provides part of it, but you'd build the landing zone, detective controls and account vending yourself." },
-        { "text": "AWS Control Tower.", "why": "Right. Control Tower sets up a landing zone with preventive (SCP), detective (Config) and proactive controls, plus the Account Factory." },
-        { "text": "AWS Service Catalog.", "why": "Wrong. Service Catalog publishes approved products to launch; it doesn't build a multi-account environment." },
-        { "text": "AWS Config conformance packs.", "why": "Wrong. They only detect non-compliance; there's no account setup or prevention." }
+        {
+          "text": "AWS Organizations with hand-written SCPs.",
+          "why": "Wrong. It provides part of it, but you'd build the landing zone, detective controls and account vending yourself."
+        },
+        {
+          "text": "AWS Control Tower.",
+          "why": "Right. Control Tower sets up a landing zone with preventive (SCP), detective (Config) and proactive controls, plus the Account Factory."
+        },
+        {
+          "text": "AWS Service Catalog.",
+          "why": "Wrong. Service Catalog publishes approved products to launch; it doesn't build a multi-account environment."
+        },
+        {
+          "text": "AWS Config conformance packs.",
+          "why": "Wrong. They only detect non-compliance; there's no account setup or prevention."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.13",
-      "cards": ["iam-026"]
+      "cards": [
+        "iam-026"
+      ]
     },
     {
       "id": "pq-iam-10",
       "chapter": 1,
       "q": "Several teams share an AWS account. Each team's resources are tagged with Team=<name>, and so are the IAM roles they use. The company wants each team to manage only its own resources, without writing a new policy every time a team or resource is added. What should a solutions architect do?",
       "options": [
-        { "text": "Create one IAM policy per team listing the ARNs of its resources.", "why": "Wrong. Every new resource or team means editing policies, which is what the company wants to avoid." },
-        { "text": "Use attribute-based access control: one policy that allows actions when aws:ResourceTag/Team matches aws:PrincipalTag/Team.", "why": "Right. ABAC compares tags, so access follows tags automatically as teams and resources grow." },
-        { "text": "Create one AWS account per team.", "why": "Wrong. Separate accounts isolate teams but are a much bigger change than the requirement needs." },
-        { "text": "Use resource groups and give each team access to its group.", "why": "Wrong. Resource groups organise resources for viewing and operations; they don't grant permissions." }
+        {
+          "text": "Create one IAM policy per team listing the ARNs of its resources, updated by a pipeline.",
+          "why": "Wrong. Every new resource or team means changing policies, which is what the company wants to avoid."
+        },
+        {
+          "text": "Use ABAC: one policy that allows actions when the resource's Team tag matches the principal's Team tag.",
+          "why": "Right. ABAC compares tags, so access follows tags automatically as teams and resources grow."
+        },
+        {
+          "text": "Move each team to its own AWS account in an Organization, with SCPs per account.",
+          "why": "Wrong. Separate accounts isolate teams, but it's a much bigger change than the requirement needs."
+        },
+        {
+          "text": "Create a resource group per team and grant each team's role access to its resource group.",
+          "why": "Wrong. Resource groups organise resources for viewing and operations; they don't grant permissions."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.8",
-      "cards": ["iam-013", "iam-029"]
+      "cards": [
+        "iam-013",
+        "iam-029"
+      ]
     }
   ]
 }

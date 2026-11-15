@@ -5,70 +5,156 @@
       "chapter": 17,
       "q": "A company needs a disaster recovery plan for a critical application with an RPO of a few seconds and an RTO of about 10 minutes, at a moderate cost. A small but fully working copy of the stack may run in the DR Region. Which strategy fits?",
       "options": [
-        { "text": "Backup and restore", "why": "Wrong. RPO and RTO would be hours." },
-        { "text": "Pilot light", "why": "Wrong. Only the data layer runs, so starting the app servers takes longer; it suits RTOs of tens of minutes or more." },
-        { "text": "Warm standby", "why": "Right. A scaled-down full stack with replicated data recovers in minutes by scaling up." },
-        { "text": "Multi-site active-active", "why": "Wrong. It meets the targets but costs the most; the requirements allow less." }
+        {
+          "text": "Backup and restore",
+          "why": "Wrong. RPO and RTO would be hours."
+        },
+        {
+          "text": "Pilot light",
+          "why": "Wrong. Only the data layer runs, so starting the app servers takes longer; it suits RTOs of tens of minutes or more."
+        },
+        {
+          "text": "Warm standby",
+          "why": "Right. A scaled-down full stack with replicated data recovers in minutes by scaling up."
+        },
+        {
+          "text": "Multi-site active-active",
+          "why": "Wrong. It meets the targets but costs the most; the requirements allow less."
+        }
       ],
-      "answer": [2],
+      "answer": [
+        2
+      ],
       "src": "Guide p.125",
-      "cards": ["dr-005", "dr-002"]
+      "cards": [
+        "dr-005",
+        "dr-002"
+      ]
     },
     {
       "id": "pq-dr-02",
       "chapter": 17,
       "q": "A company must move 300 TB of data from its data center to Amazon S3 within three weeks. Its internet connection is 100 Mbps and already busy. What should a solutions architect recommend?",
       "options": [
-        { "text": "Upload over the internet with S3 Transfer Acceleration.", "why": "Wrong. 300 TB over 100 Mbps takes most of a year." },
-        { "text": "Order AWS Direct Connect.", "why": "Wrong. Setup often takes more than a month, and even 1 Gbps would need about a month for 300 TB." },
-        { "text": "Use AWS Snowball Edge devices.", "why": "Right. Shipping storage devices moves hundreds of TB in about a week end to end." },
-        { "text": "Use AWS DataSync over the existing connection.", "why": "Wrong. DataSync is efficient but still limited by the 100 Mbps link." }
+        {
+          "text": "Upload over the internet with S3 Transfer Acceleration.",
+          "why": "Wrong. 300 TB over 100 Mbps takes most of a year."
+        },
+        {
+          "text": "Order AWS Direct Connect.",
+          "why": "Wrong. Setup often takes more than a month, and even 1 Gbps would need about a month for 300 TB."
+        },
+        {
+          "text": "Use AWS Snowball Edge devices.",
+          "why": "Right. Shipping storage devices moves hundreds of TB in about a week end to end. (Snowball is closed to new customers since late 2025, but the exam still expects it here.)"
+        },
+        {
+          "text": "Use AWS DataSync over the existing connection.",
+          "why": "Wrong. DataSync is efficient but still limited by the 100 Mbps link."
+        }
       ],
-      "answer": [2],
+      "answer": [
+        2
+      ],
       "src": "Guide p.130",
-      "cards": ["dr-015", "sto-003", "kw-011"]
+      "cards": [
+        "dr-015",
+        "sto-003",
+        "kw-011"
+      ]
     },
     {
       "id": "pq-dr-03",
       "chapter": 17,
       "q": "A company wants to move 200 on-premises VMware servers to EC2 as quickly as possible, without changing the applications, and with a short cutover window. Which service should it use?",
       "options": [
-        { "text": "AWS Application Migration Service (MGN).", "why": "Right. MGN continuously replicates servers to AWS and launches them as EC2 instances at cutover: a rehost with minimal downtime." },
-        { "text": "AWS Database Migration Service.", "why": "Wrong. DMS migrates databases, not whole servers." },
-        { "text": "VM Import/Export.", "why": "Wrong. It imports images once; changes made after the export are lost, so cutover is longer." },
-        { "text": "AWS DataSync.", "why": "Wrong. DataSync copies files, not running servers." }
+        {
+          "text": "AWS Application Migration Service",
+          "why": "Right. MGN continuously replicates servers to AWS and launches them as EC2 instances at cutover: a rehost with minimal downtime."
+        },
+        {
+          "text": "AWS Database Migration Service",
+          "why": "Wrong. DMS migrates databases, not whole servers."
+        },
+        {
+          "text": "VM Import/Export",
+          "why": "Wrong. It imports images once; changes made after the export are lost, so cutover is longer."
+        },
+        {
+          "text": "AWS DataSync with an agent",
+          "why": "Wrong. DataSync copies files, not running servers."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.129",
-      "cards": ["dr-012", "dr-021", "dr-019"]
+      "cards": [
+        "dr-012",
+        "dr-021",
+        "dr-019"
+      ]
     },
     {
       "id": "pq-dr-04",
       "chapter": 17,
       "q": "After a ransomware incident at another company, management wants backups of EC2, RDS and EFS that no one can delete before their retention ends, not even an administrator or the root user. What should a solutions architect use?",
       "options": [
-        { "text": "AWS Backup with Vault Lock in compliance mode.", "why": "Right. Vault Lock makes recovery points immutable (WORM) until retention ends, across all supported services." },
-        { "text": "Manual snapshots with tags.", "why": "Wrong. Anyone with permissions can delete them." },
-        { "text": "S3 versioning on a bucket of exported backups.", "why": "Wrong. Versions can still be deleted by privileged users unless Object Lock is used, and it doesn't cover these services natively." },
-        { "text": "An SCP denying backup deletion.", "why": "Wrong. SCPs don't apply to the management account, and admins could change them." }
+        {
+          "text": "AWS Backup with Vault Lock in compliance mode.",
+          "why": "Right. Vault Lock makes recovery points immutable (WORM) until retention ends, across all supported services."
+        },
+        {
+          "text": "Manual snapshots with tags.",
+          "why": "Wrong. Anyone with permissions can delete them."
+        },
+        {
+          "text": "S3 versioning on a bucket of exported backups.",
+          "why": "Wrong. Versions can still be deleted by privileged users unless Object Lock is used, and it doesn't cover these services natively."
+        },
+        {
+          "text": "An SCP denying backup deletion.",
+          "why": "Wrong. SCPs don't apply to the management account, and admins could change them."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.130",
-      "cards": ["dr-017", "dr-016"]
+      "cards": [
+        "dr-017",
+        "dr-016"
+      ]
     },
     {
       "id": "pq-dr-05",
       "chapter": 17,
       "q": "A company needs to recover on-premises physical servers in AWS within minutes if its data center fails, with RPO in seconds, while paying as little as possible for standby resources. Which service should it use?",
       "options": [
-        { "text": "AWS Elastic Disaster Recovery (DRS).", "why": "Right. It replicates disks continuously to low-cost staging storage and launches full servers only during a failover." },
-        { "text": "AWS Backup daily snapshots.", "why": "Wrong. RPO would be up to a day." },
-        { "text": "A full copy of every server running on EC2.", "why": "Wrong. It meets the RTO but pays for all the standby capacity." },
-        { "text": "AWS Snowball Edge.", "why": "Wrong. It moves data offline; it isn't a recovery solution." }
+        {
+          "text": "AWS Elastic Disaster Recovery (DRS).",
+          "why": "Right. It replicates disks continuously to low-cost staging storage and launches full servers only during a failover."
+        },
+        {
+          "text": "AWS Backup daily snapshots.",
+          "why": "Wrong. RPO would be up to a day."
+        },
+        {
+          "text": "A full copy of every server running on EC2.",
+          "why": "Wrong. It meets the RTO but pays for all the standby capacity."
+        },
+        {
+          "text": "AWS Snowball Edge.",
+          "why": "Wrong. It moves data offline; it isn't a recovery solution."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.128",
-      "cards": ["dr-007"]
+      "cards": [
+        "dr-007"
+      ]
     }
   ]
 }

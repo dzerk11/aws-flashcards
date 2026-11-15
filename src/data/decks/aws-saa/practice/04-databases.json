@@ -5,168 +5,367 @@
       "chapter": 4,
       "q": "A company runs a production Amazon RDS for MySQL database. Every evening, a reporting job runs heavy queries that slow down the application. The reports can be a few seconds behind. What should a solutions architect do with the LEAST change to the application?",
       "options": [
-        { "text": "Create an RDS read replica and point the reporting job at the replica's endpoint.", "why": "Right. The replica takes the read load off the primary, and asynchronous lag of seconds is acceptable." },
-        { "text": "Enable Multi-AZ and run the reports against the standby.", "why": "Wrong. A Multi-AZ standby (instance deployment) can't be read." },
-        { "text": "Scale the primary to a larger instance class during the reports.", "why": "Wrong. It costs more and resizing causes a brief interruption; it doesn't separate the workloads." },
-        { "text": "Add an ElastiCache cluster in front of the database.", "why": "Wrong. Reports run different heavy queries; caching needs code changes and doesn't help one-off queries." }
+        {
+          "text": "Create an RDS read replica and point the reporting job at the replica's endpoint.",
+          "why": "Right. The replica takes the read load off the primary, and asynchronous lag of seconds is acceptable."
+        },
+        {
+          "text": "Enable Multi-AZ and point the reporting job at the standby's endpoint.",
+          "why": "Wrong. A Multi-AZ standby (instance deployment) can't be read."
+        },
+        {
+          "text": "Scale the primary to a larger instance class before the reports each evening.",
+          "why": "Wrong. It costs more and resizing causes a brief interruption; it doesn't separate the workloads."
+        },
+        {
+          "text": "Add an ElastiCache cluster to cache the reporting queries' results.",
+          "why": "Wrong. Reports run different heavy queries; caching needs code changes and doesn't help one-off queries."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.34",
-      "cards": ["db-011", "db-005"]
+      "cards": [
+        "db-011",
+        "db-005"
+      ]
     },
     {
       "id": "pq-db-02",
       "chapter": 4,
       "q": "A company needs its Amazon RDS for PostgreSQL database to survive the failure of an Availability Zone with automatic failover and no data loss. What should a solutions architect configure?",
       "options": [
-        { "text": "A read replica in another AZ.", "why": "Wrong. Replication is asynchronous (possible data loss) and promotion is manual." },
-        { "text": "A Multi-AZ deployment.", "why": "Right. Synchronous replication to a standby in another AZ, with automatic DNS failover." },
-        { "text": "Automated backups with a 35-day retention.", "why": "Wrong. Restoring from backup takes time and loses changes since the last log backup." },
-        { "text": "A cross-Region read replica.", "why": "Wrong. It's for Regional DR and read scaling, not automatic AZ failover." }
+        {
+          "text": "A read replica in another AZ.",
+          "why": "Wrong. Replication is asynchronous (possible data loss) and promotion is manual."
+        },
+        {
+          "text": "A Multi-AZ deployment.",
+          "why": "Right. Synchronous replication to a standby in another AZ, with automatic DNS failover."
+        },
+        {
+          "text": "Automated backups with a 35-day retention.",
+          "why": "Wrong. Restoring from backup takes time and loses changes since the last log backup."
+        },
+        {
+          "text": "A cross-Region read replica.",
+          "why": "Wrong. It's for Regional DR and read scaling, not automatic AZ failover."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.33",
-      "cards": ["db-005", "db-008"]
+      "cards": [
+        "db-005",
+        "db-008"
+      ]
     },
     {
       "id": "pq-db-03",
       "chapter": 4,
       "q": "An unencrypted Amazon RDS database must be encrypted at rest to meet a new security policy. How can this be done?",
       "options": [
-        { "text": "Modify the DB instance and enable encryption.", "why": "Wrong. Encryption can only be chosen when the database is created." },
-        { "text": "Take a snapshot, copy it with encryption enabled, and restore a new DB instance from the encrypted copy.", "why": "Right. Copying a snapshot is the moment you can add encryption; the restore creates an encrypted database." },
-        { "text": "Create an encrypted read replica and promote it.", "why": "Wrong. Replicas of an unencrypted primary must be unencrypted." },
-        { "text": "Enable SSL connections with rds.force_ssl.", "why": "Wrong. That encrypts data in transit, not at rest." }
+        {
+          "text": "Modify the DB instance, enable encryption at rest, and apply the change immediately.",
+          "why": "Wrong. Encryption can only be chosen when the database is created."
+        },
+        {
+          "text": "Snapshot the database, copy the snapshot with encryption, and restore from the copy.",
+          "why": "Right. Copying a snapshot is the moment you can add encryption; the restore creates an encrypted database."
+        },
+        {
+          "text": "Create an encrypted read replica, let it catch up, then promote it.",
+          "why": "Wrong. Replicas of an unencrypted primary must be unencrypted."
+        },
+        {
+          "text": "Set rds.force_ssl to 1 in the DB parameter group.",
+          "why": "Wrong. That encrypts data in transit, not at rest."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.35",
-      "cards": ["db-015"]
+      "cards": [
+        "db-015"
+      ]
     },
     {
       "id": "pq-db-04",
       "chapter": 4,
       "q": "A serverless application uses AWS Lambda functions that connect to an Amazon Aurora MySQL database. During traffic spikes the database runs out of connections. What should a solutions architect do?",
       "options": [
-        { "text": "Increase the Lambda function's memory.", "why": "Wrong. More memory doesn't reduce the number of connections." },
-        { "text": "Put Amazon RDS Proxy between the functions and the database.", "why": "Right. The proxy pools and reuses connections, so thousands of invocations share a small number." },
-        { "text": "Add Aurora read replicas.", "why": "Wrong. The functions still open a connection each, and writes still go to the writer." },
-        { "text": "Set reserved concurrency to 1,000.", "why": "Wrong. That allows more concurrent functions, making the problem worse." }
+        {
+          "text": "Increase the Lambda functions' memory so each finishes faster.",
+          "why": "Wrong. Faster functions may hold connections for less time, but every invocation still opens its own."
+        },
+        {
+          "text": "Put Amazon RDS Proxy between the functions and the database.",
+          "why": "Right. The proxy pools and reuses connections, so thousands of invocations share a small number."
+        },
+        {
+          "text": "Add Aurora read replicas to spread the connections.",
+          "why": "Wrong. The functions still open a connection each, and writes still go to the writer."
+        },
+        {
+          "text": "Set the functions' reserved concurrency to 1,000.",
+          "why": "Wrong. 1,000 is the account's default concurrency anyway, so this doesn't reduce connections. (A low cap would, but it would throttle users.)"
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.35",
-      "cards": ["db-016", "sls-015"]
+      "cards": [
+        "db-016",
+        "sls-015"
+      ]
     },
     {
       "id": "pq-db-05",
       "chapter": 4,
       "q": "A global application needs a relational database with low-latency reads in three Regions and the ability to recover in another Region within a minute if the primary Region fails. Writes come from one Region. What should a solutions architect recommend?",
       "options": [
-        { "text": "Amazon Aurora Global Database.", "why": "Right. Storage-level replication under 1 second to up to 10 read-only Regions, and a secondary can be promoted in under a minute." },
-        { "text": "Amazon RDS Multi-AZ with cross-Region snapshots.", "why": "Wrong. Restoring snapshots takes far longer than a minute and doesn't give Regional reads." },
-        { "text": "Amazon DynamoDB global tables.", "why": "Wrong. It's not relational; global tables are for multi-Region writes on DynamoDB." },
-        { "text": "Amazon RDS for MySQL with read replicas in the same Region.", "why": "Wrong. It doesn't cover other Regions." }
+        {
+          "text": "Amazon Aurora Global Database.",
+          "why": "Right. Storage-level replication under 1 second to up to 10 read-only Regions, and a secondary can be promoted in under a minute."
+        },
+        {
+          "text": "Amazon RDS Multi-AZ with cross-Region snapshots.",
+          "why": "Wrong. Restoring snapshots takes far longer than a minute and doesn't give Regional reads."
+        },
+        {
+          "text": "Amazon DynamoDB global tables.",
+          "why": "Wrong. It's not relational; global tables are for multi-Region writes on DynamoDB."
+        },
+        {
+          "text": "Amazon RDS for MySQL with read replicas in the same Region.",
+          "why": "Wrong. It doesn't cover other Regions."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.37",
-      "cards": ["db-021", "db-047"]
+      "cards": [
+        "db-021",
+        "db-047"
+      ]
     },
     {
       "id": "pq-db-06",
       "chapter": 4,
       "q": "A company needs a SQL database for a new application with unpredictable, spiky traffic and long idle periods. The team wants the LEAST operational overhead and to avoid paying for idle capacity as much as possible. What should a solutions architect recommend?",
       "options": [
-        { "text": "Amazon RDS for MySQL on a large instance.", "why": "Wrong. You'd size for peaks and pay for idle capacity." },
-        { "text": "Amazon Aurora Serverless v2.", "why": "Right. It scales capacity up and down automatically with the load, with no instances to size." },
-        { "text": "MySQL on EC2 in an Auto Scaling group.", "why": "Wrong. Databases on EC2 are a lot of operations work, and ASGs don't scale a database's writes." },
-        { "text": "Amazon Redshift.", "why": "Wrong. Redshift is a data warehouse for analytics, not an application database." }
+        {
+          "text": "Amazon RDS for MySQL on a large instance.",
+          "why": "Wrong. You'd size for peaks and pay for idle capacity."
+        },
+        {
+          "text": "Amazon Aurora Serverless v2.",
+          "why": "Right. It scales capacity up and down automatically with the load, with no instances to size."
+        },
+        {
+          "text": "MySQL on EC2 in an Auto Scaling group.",
+          "why": "Wrong. Databases on EC2 are a lot of operations work, and ASGs don't scale a database's writes."
+        },
+        {
+          "text": "Amazon Redshift.",
+          "why": "Wrong. Redshift is a data warehouse for analytics, not an application database."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.36",
-      "cards": ["db-025"]
+      "cards": [
+        "db-025"
+      ]
     },
     {
       "id": "pq-db-07",
       "chapter": 4,
       "q": "A gaming company needs a real-time leaderboard that shows the top 100 players by score, updated with thousands of score changes per second. Which solution fits best?",
       "options": [
-        { "text": "Amazon ElastiCache for Redis (or Valkey) using sorted sets.", "why": "Right. Sorted sets keep members ordered by score in memory, so ranking queries are instant." },
-        { "text": "Amazon RDS with an index on the score column.", "why": "Wrong. It works at small scale, but frequent re-sorting under heavy writes is slow." },
-        { "text": "Amazon ElastiCache for Memcached.", "why": "Wrong. Memcached only offers simple key-value storage, with no sorted data structures." },
-        { "text": "Amazon S3 with a JSON file per player.", "why": "Wrong. S3 isn't built for real-time ranking queries." }
+        {
+          "text": "Amazon ElastiCache for Valkey or Redis with sorted sets.",
+          "why": "Right. Sorted sets keep members ordered by score in memory, so ranking queries are instant."
+        },
+        {
+          "text": "Amazon RDS for MySQL with an index on the score column.",
+          "why": "Wrong. It works at small scale, but frequent re-sorting under heavy writes is slow."
+        },
+        {
+          "text": "Amazon ElastiCache for Memcached with one key per player.",
+          "why": "Wrong. Memcached only offers simple key-value storage, with no sorted data structures."
+        },
+        {
+          "text": "Amazon S3 with a JSON object per player, queried with Athena.",
+          "why": "Wrong. S3 and Athena aren't built for real-time ranking with thousands of updates per second."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.39",
-      "cards": ["db-029", "db-027"]
+      "cards": [
+        "db-029",
+        "db-027"
+      ]
     },
     {
       "id": "pq-db-08",
       "chapter": 4,
       "q": "A DynamoDB table stores IoT readings with the partition key set to the reading date. Writes are being throttled even though the table's total capacity isn't used. What is the cause, and the fix?",
       "options": [
-        { "text": "The table needs more WCUs; switch to provisioned capacity with auto scaling.", "why": "Wrong. Total capacity isn't the problem; all writes go to one partition." },
-        { "text": "All of today's writes share one partition key value (a hot partition); use a high-cardinality key such as the device ID.", "why": "Right. DynamoDB spreads throughput by partition key, so a key with few values concentrates the load." },
-        { "text": "Items are over 400 KB.", "why": "Wrong. Oversized items are rejected, not throttled." },
-        { "text": "Add DAX in front of the table.", "why": "Wrong. DAX caches reads; it doesn't help with write throttling." }
+        {
+          "text": "The table needs more WCUs; switch to provisioned capacity with auto scaling.",
+          "why": "Wrong. Total capacity isn't the problem; all writes go to one partition."
+        },
+        {
+          "text": "The date key sends all of today's writes to one partition; use a key like the device ID.",
+          "why": "Right. DynamoDB spreads throughput by partition key, so a key with few values concentrates the load."
+        },
+        {
+          "text": "Some items are over the 400 KB item size limit, so they're throttled and retried.",
+          "why": "Wrong. Oversized items are rejected with a validation error, not throttled."
+        },
+        {
+          "text": "Add a DAX cluster in front of the table to absorb the writes.",
+          "why": "Wrong. DAX caches reads; it doesn't help with write throttling."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.40",
-      "cards": ["db-032"]
+      "cards": [
+        "db-032"
+      ]
     },
     {
       "id": "pq-db-09",
       "chapter": 4,
       "q": "An application reads the same DynamoDB items thousands of times per second and needs microsecond response times. The team can't change the application code much. What should a solutions architect add?",
       "options": [
-        { "text": "Amazon DynamoDB Accelerator (DAX).", "why": "Right. DAX is an in-memory cache with the same API as DynamoDB, giving microsecond reads with minimal code change." },
-        { "text": "Amazon ElastiCache for Redis.", "why": "Wrong. It would need code to read and fill the cache." },
-        { "text": "A global secondary index.", "why": "Wrong. An index adds query patterns, not speed for the same reads." },
-        { "text": "Switch to strongly consistent reads.", "why": "Wrong. Strong reads cost more and aren't faster." }
+        {
+          "text": "Amazon DynamoDB Accelerator (DAX).",
+          "why": "Right. DAX is an in-memory cache with the same API as DynamoDB, giving microsecond reads with minimal code change."
+        },
+        {
+          "text": "Amazon ElastiCache for Redis.",
+          "why": "Wrong. It would need code to read and fill the cache."
+        },
+        {
+          "text": "A global secondary index.",
+          "why": "Wrong. An index adds query patterns, not speed for the same reads."
+        },
+        {
+          "text": "Switch to strongly consistent reads.",
+          "why": "Wrong. Strong reads cost more and aren't faster."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.40",
-      "cards": ["db-040", "db-048"]
+      "cards": [
+        "db-040",
+        "db-048"
+      ]
     },
     {
       "id": "pq-db-10",
       "chapter": 4,
       "q": "A company needs a database that accepts writes in both us-east-1 and eu-west-1 with low latency for users in each Region, and keeps the data in sync. Which service should it use?",
       "options": [
-        { "text": "Amazon Aurora Global Database.", "why": "Wrong. Only one Region accepts writes; the others are read-only." },
-        { "text": "Amazon DynamoDB global tables.", "why": "Right. Every Region accepts reads and writes (active-active) and replicates to the others." },
-        { "text": "Amazon RDS with a cross-Region read replica.", "why": "Wrong. The replica is read-only." },
-        { "text": "Amazon ElastiCache Global Datastore.", "why": "Wrong. It's a cache with one primary Region for writes, not the main database." }
+        {
+          "text": "Amazon Aurora Global Database.",
+          "why": "Wrong. Only one Region accepts writes; the others are read-only."
+        },
+        {
+          "text": "Amazon DynamoDB global tables.",
+          "why": "Right. Every Region accepts reads and writes (active-active) and replicates to the others."
+        },
+        {
+          "text": "Amazon RDS with a cross-Region read replica.",
+          "why": "Wrong. The replica is read-only."
+        },
+        {
+          "text": "Amazon ElastiCache Global Datastore.",
+          "why": "Wrong. It's a cache with one primary Region for writes, not the main database."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.41",
-      "cards": ["db-042", "db-047"]
+      "cards": [
+        "db-042",
+        "db-047"
+      ]
     },
     {
       "id": "pq-db-11",
       "chapter": 4,
       "q": "An e-commerce application on DynamoDB must deduct stock from an Inventory table and create an order in an Orders table, so that either both changes happen or neither does. What should the developers use?",
       "options": [
-        { "text": "Two separate PutItem calls with retries.", "why": "Wrong. If the second call fails, the first change stays, leaving inconsistent data." },
-        { "text": "DynamoDB transactions (TransactWriteItems).", "why": "Right. Transactions apply all writes or none, across items and tables." },
-        { "text": "DynamoDB Streams to sync the two tables.", "why": "Wrong. Streams are asynchronous, so there would be a window where only one change exists." },
-        { "text": "Strongly consistent reads.", "why": "Wrong. Consistency of reads doesn't make writes atomic." }
+        {
+          "text": "Two separate PutItem calls with retries.",
+          "why": "Wrong. If the second call fails, the first change stays, leaving inconsistent data."
+        },
+        {
+          "text": "DynamoDB transactions (TransactWriteItems).",
+          "why": "Right. Transactions apply all writes or none, across items and tables."
+        },
+        {
+          "text": "DynamoDB Streams to sync the two tables.",
+          "why": "Wrong. Streams are asynchronous, so there would be a window where only one change exists."
+        },
+        {
+          "text": "Strongly consistent reads.",
+          "why": "Wrong. Consistency of reads doesn't make writes atomic."
+        }
       ],
-      "answer": [1],
-      "src": "Guide p.40",
-      "cards": ["db-054"]
+      "answer": [
+        1
+      ],
+      "cards": [
+        "db-054"
+      ]
     },
     {
       "id": "pq-db-12",
       "chapter": 4,
       "q": "A company wants to migrate an on-premises Oracle database to Amazon Aurora PostgreSQL with minimal downtime. The source must stay in use until the cutover. Which combination should a solutions architect use?",
       "options": [
-        { "text": "AWS Schema Conversion Tool to convert the schema, then AWS DMS with full load plus change data capture (CDC).", "why": "Right. The engines differ, so SCT converts the schema, and DMS copies the data and keeps replicating changes until cutover." },
-        { "text": "AWS DMS alone with full load.", "why": "Wrong. Oracle and PostgreSQL schemas differ, and a full load alone means downtime for changes made during the copy." },
-        { "text": "Export an Oracle dump to S3 and import it into Aurora.", "why": "Wrong. Aurora PostgreSQL can't read Oracle dumps, and changes during the export would be lost." },
-        { "text": "AWS Application Migration Service.", "why": "Wrong. MGN rehosts whole servers; it doesn't change the database engine." }
+        {
+          "text": "AWS SCT to convert the schema, then AWS DMS with full load and ongoing replication (CDC).",
+          "why": "Right. The engines differ, so SCT converts the schema, and DMS copies the data and keeps replicating changes until cutover."
+        },
+        {
+          "text": "AWS DMS with a full-load task, followed by a cutover once the load finishes.",
+          "why": "Wrong. Oracle and PostgreSQL schemas differ, and a full load alone means downtime for changes made during the copy."
+        },
+        {
+          "text": "Export an Oracle Data Pump dump to S3 and import it into Aurora.",
+          "why": "Wrong. Aurora PostgreSQL can't read Oracle dumps, and changes made during the export would be lost."
+        },
+        {
+          "text": "AWS Application Migration Service to replicate the database server.",
+          "why": "Wrong. MGN rehosts whole servers as they are; it doesn't change the database engine to Aurora."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.129",
-      "cards": ["dr-009", "dr-008"]
+      "cards": [
+        "dr-009",
+        "dr-008"
+      ]
     }
   ]
 }

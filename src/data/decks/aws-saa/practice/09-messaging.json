@@ -5,112 +5,243 @@
       "chapter": 9,
       "q": "An order system sometimes receives more orders than its database can write, and orders are lost during peaks. The company wants to make sure no order is lost, with the LEAST change. What should a solutions architect do?",
       "options": [
-        { "text": "Send orders to an Amazon SQS queue, and have workers write them to the database at a sustainable rate.", "why": "Right. The queue stores every order durably and absorbs peaks, decoupling intake from the database." },
-        { "text": "Scale the database vertically.", "why": "Wrong. It raises the limit but peaks can still exceed it, and resizing causes downtime." },
-        { "text": "Use Amazon SNS to send orders directly to the database.", "why": "Wrong. SNS pushes immediately and doesn't buffer for slow consumers." },
-        { "text": "Add a read replica.", "why": "Wrong. Replicas help reads, not writes." }
+        {
+          "text": "Put an SQS queue in front of the database, and have workers write orders from it.",
+          "why": "Right. The queue stores every order durably and absorbs peaks, decoupling intake from the database."
+        },
+        {
+          "text": "Scale the database to a larger instance class before expected peaks.",
+          "why": "Wrong. It raises the limit but peaks can still exceed it, and resizing causes downtime."
+        },
+        {
+          "text": "Publish orders to an SNS topic with the database writer subscribed.",
+          "why": "Wrong. SNS pushes messages immediately and retries for a limited time; it doesn't buffer for a slow consumer."
+        },
+        {
+          "text": "Add a read replica to take load off the primary.",
+          "why": "Wrong. Replicas help reads, not writes."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.66",
-      "cards": ["msg-027", "msg-001"]
+      "cards": [
+        "msg-027",
+        "msg-001"
+      ]
     },
     {
       "id": "pq-msg-02",
       "chapter": 9,
       "q": "Financial transactions must be processed exactly once and in the order they were sent for each account. Which solution meets these requirements?",
       "options": [
-        { "text": "An SQS standard queue.", "why": "Wrong. Standard queues can deliver duplicates and out of order." },
-        { "text": "An SQS FIFO queue with the account ID as the message group ID.", "why": "Right. FIFO keeps strict order within each group and deduplicates, so each account's transactions are processed once and in order." },
-        { "text": "An SNS standard topic.", "why": "Wrong. It doesn't guarantee order or deduplication." },
-        { "text": "Kinesis Data Firehose.", "why": "Wrong. Firehose delivers data to storage; it isn't a processing queue with exactly-once semantics." }
+        {
+          "text": "An SQS standard queue with deduplication in the consumer.",
+          "why": "Wrong. Standard queues can still deliver out of order, so per-account order isn't guaranteed."
+        },
+        {
+          "text": "An SQS FIFO queue with the account ID as message group ID.",
+          "why": "Right. FIFO keeps strict order within each group and deduplicates, so each account's transactions are processed once and in order."
+        },
+        {
+          "text": "An SNS standard topic with an SQS subscriber.",
+          "why": "Wrong. Standard SNS and SQS don't guarantee order or deduplication."
+        },
+        {
+          "text": "Amazon Data Firehose delivering to the processor.",
+          "why": "Wrong. Firehose delivers data to storage; it isn't a processing queue with exactly-once semantics."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.65",
-      "cards": ["msg-004", "msg-005"]
+      "cards": [
+        "msg-004",
+        "msg-005"
+      ]
     },
     {
       "id": "pq-msg-03",
       "chapter": 9,
       "q": "Workers process SQS messages that take up to 2 minutes each. Some messages are processed twice. The queue uses default settings. What is the cause?",
       "options": [
-        { "text": "The visibility timeout (30 seconds by default) is shorter than the processing time, so messages reappear and another worker takes them.", "why": "Right. Set the visibility timeout above the processing time, or extend it during processing." },
-        { "text": "Long polling is disabled.", "why": "Wrong. Polling affects empty responses and cost, not duplicates." },
-        { "text": "The message retention period is too short.", "why": "Wrong. Retention decides when unprocessed messages expire, not duplicates." },
-        { "text": "The queue needs a dead-letter queue.", "why": "Wrong. A DLQ isolates failing messages; it doesn't stop duplicates caused by the timeout." }
+        {
+          "text": "The visibility timeout is shorter than the processing time.",
+          "why": "Right. The default is 30 seconds, so messages reappear while still being processed and another worker takes them. Set it above the processing time."
+        },
+        {
+          "text": "Long polling is disabled, so each worker receives the same messages.",
+          "why": "Wrong. Polling affects empty responses and cost, not duplicates."
+        },
+        {
+          "text": "The message retention period is shorter than the processing time.",
+          "why": "Wrong. Retention decides when unprocessed messages expire, not duplicates."
+        },
+        {
+          "text": "The queue has no dead-letter queue, so messages are redelivered.",
+          "why": "Wrong. A DLQ isolates failing messages; it doesn't stop duplicates caused by the timeout."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.66",
-      "cards": ["msg-008"]
+      "cards": [
+        "msg-008"
+      ]
     },
     {
       "id": "pq-msg-04",
       "chapter": 9,
       "q": "When an order is placed, the billing, shipping and analytics services each need their own copy of the event, and each must be able to process at its own pace even if one is down for a while. New services will be added later. What should a solutions architect design?",
       "options": [
-        { "text": "Publish to an SNS topic with an SQS queue per service subscribed to it.", "why": "Right. SNS copies each event to every queue (fan-out), and each queue buffers for its service. New services just add a queue." },
-        { "text": "One SQS queue that all three services read from.", "why": "Wrong. Each message would go to only one of the services." },
-        { "text": "Have the order service call each service's API directly.", "why": "Wrong. It's tightly coupled, and events are lost while a service is down." },
-        { "text": "Write events to S3 and have services list the bucket.", "why": "Wrong. Polling S3 is slow and awkward for event delivery." }
+        {
+          "text": "Publish to an SNS topic with an SQS queue per service subscribed to it.",
+          "why": "Right. SNS copies each event to every queue (fan-out), and each queue buffers for its service. New services just add a queue."
+        },
+        {
+          "text": "One SQS queue that all three services poll for messages.",
+          "why": "Wrong. Each message would go to only one of the services."
+        },
+        {
+          "text": "The order service calls each service's API directly with retries.",
+          "why": "Wrong. It's tightly coupled, and events are lost while a service is down."
+        },
+        {
+          "text": "Write events to S3 and have each service list the bucket.",
+          "why": "Wrong. Polling S3 is slow and awkward for event delivery."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.68",
-      "cards": ["msg-016"]
+      "cards": [
+        "msg-016"
+      ]
     },
     {
       "id": "pq-msg-05",
       "chapter": 9,
       "q": "Clickstream data must be processed in real time by two applications, and the company must be able to reprocess the last 7 days of data when it fixes a bug. Which service should it use?",
       "options": [
-        { "text": "Amazon Kinesis Data Streams with 7-day retention.", "why": "Right. Real-time delivery, several consumers on the same stream, and replay within the retention period." },
-        { "text": "Amazon Data Firehose.", "why": "Wrong. It's near real time and stores nothing, so there's no replay." },
-        { "text": "Amazon SQS.", "why": "Wrong. A message is deleted once processed, so two apps can't both read it and there's no replay." },
-        { "text": "Amazon SNS.", "why": "Wrong. SNS doesn't keep messages for replay." }
+        {
+          "text": "Amazon Kinesis Data Streams",
+          "why": "Right. Real-time delivery, several consumers on the same stream, and replay within the retention period (set to 7 days)."
+        },
+        {
+          "text": "Amazon Data Firehose to S3",
+          "why": "Wrong. It's near real time and stores nothing, so there's no replay."
+        },
+        {
+          "text": "Amazon SQS FIFO queue",
+          "why": "Wrong. A message is deleted once processed, so two apps can't both read it and there's no replay."
+        },
+        {
+          "text": "Amazon SNS FIFO topic",
+          "why": "Wrong. SNS doesn't keep messages for replay."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.68",
-      "cards": ["msg-019", "msg-025"]
+      "cards": [
+        "msg-019",
+        "msg-025"
+      ]
     },
     {
       "id": "pq-msg-06",
       "chapter": 9,
       "q": "A company needs to load streaming log data into Amazon S3 in Parquet format, with no servers or code to manage. A delay of a minute or two is acceptable. What should a solutions architect use?",
       "options": [
-        { "text": "Amazon Data Firehose with record format conversion to Parquet.", "why": "Right. Firehose buffers, converts and delivers to S3 fully managed; near real time is acceptable here." },
-        { "text": "Kinesis Data Streams with a custom consumer on EC2.", "why": "Wrong. It works, but you'd write and run the consumer." },
-        { "text": "Amazon SQS with Lambda writing files to S3.", "why": "Wrong. You'd write the batching and conversion code yourself." },
-        { "text": "AWS DataSync.", "why": "Wrong. DataSync moves files between storage systems, not streaming data." }
+        {
+          "text": "Amazon Data Firehose with record format conversion to Parquet.",
+          "why": "Right. Firehose buffers, converts and delivers to S3 fully managed; near real time is acceptable here."
+        },
+        {
+          "text": "Kinesis Data Streams with a custom consumer on EC2.",
+          "why": "Wrong. It works, but you'd write and run the consumer."
+        },
+        {
+          "text": "Amazon SQS with Lambda writing files to S3.",
+          "why": "Wrong. You'd write the batching and conversion code yourself."
+        },
+        {
+          "text": "AWS DataSync.",
+          "why": "Wrong. DataSync moves files between storage systems, not streaming data."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.69",
-      "cards": ["msg-024"]
+      "cards": [
+        "msg-024"
+      ]
     },
     {
       "id": "pq-msg-07",
       "chapter": 9,
       "q": "A company is moving an on-premises application that uses Apache ActiveMQ with the AMQP and MQTT protocols to AWS. It wants a managed service without rewriting the messaging code. What should it use?",
       "options": [
-        { "text": "Amazon SQS", "why": "Wrong. SQS uses its own API, so the application's messaging code would have to change." },
-        { "text": "Amazon MQ", "why": "Right. It's managed ActiveMQ (or RabbitMQ) and supports AMQP, MQTT and other standard protocols." },
-        { "text": "Amazon SNS", "why": "Wrong. SNS is AWS's own pub/sub API, not a standard-protocol broker." },
-        { "text": "Amazon Kinesis Data Streams", "why": "Wrong. It's a streaming service with its own API." }
+        {
+          "text": "Amazon SQS",
+          "why": "Wrong. SQS uses its own API, so the application's messaging code would have to change."
+        },
+        {
+          "text": "Amazon MQ",
+          "why": "Right. It's managed ActiveMQ (or RabbitMQ) and supports AMQP, MQTT and other standard protocols."
+        },
+        {
+          "text": "Amazon SNS",
+          "why": "Wrong. SNS is AWS's own pub/sub API, not a standard-protocol broker."
+        },
+        {
+          "text": "Amazon Kinesis Data Streams",
+          "why": "Wrong. It's a streaming service with its own API."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.70",
-      "cards": ["msg-026"]
+      "cards": [
+        "msg-026"
+      ]
     },
     {
       "id": "pq-msg-08",
       "chapter": 9,
       "q": "EC2 workers in an Auto Scaling group process messages from an SQS queue. The backlog sometimes grows to hours of work. Which metric should drive the group's scaling?",
       "options": [
-        { "text": "Average CPU utilization of the workers.", "why": "Wrong. CPU may stay moderate even while the backlog grows." },
-        { "text": "ApproximateNumberOfMessagesVisible on the queue (ideally as backlog per instance).", "why": "Right. Queue length measures waiting work directly, so the group scales with demand." },
-        { "text": "NumberOfMessagesDeleted.", "why": "Wrong. It shows completed work, not the backlog." },
-        { "text": "The ALB's RequestCountPerTarget.", "why": "Wrong. Queue workers aren't behind a load balancer." }
+        {
+          "text": "Average CPU utilization of the workers.",
+          "why": "Wrong. CPU may stay moderate even while the backlog grows."
+        },
+        {
+          "text": "The queue's backlog per instance.",
+          "why": "Right. ApproximateNumberOfMessagesVisible divided by the number of instances measures waiting work directly, so the group scales with demand."
+        },
+        {
+          "text": "The queue's NumberOfMessagesDeleted.",
+          "why": "Wrong. It shows completed work, not the backlog."
+        },
+        {
+          "text": "The ALB's RequestCountPerTarget.",
+          "why": "Wrong. Queue workers aren't behind a load balancer."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.66",
-      "cards": ["msg-007"]
+      "cards": [
+        "msg-007"
+      ]
     }
   ]
 }

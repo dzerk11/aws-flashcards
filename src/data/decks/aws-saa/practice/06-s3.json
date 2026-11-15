@@ -5,169 +5,373 @@
       "chapter": 6,
       "q": "A company stores log files in S3. They are read often during the first 30 days, rarely between 30 and 90 days, and must be kept for 7 years for compliance but are almost never read after 90 days. Retrieval within 12 hours is fine for old logs. Which solution is the MOST cost-effective?",
       "options": [
-        { "text": "Lifecycle rule: S3 Standard → Standard-IA after 30 days → Glacier Deep Archive after 90 days → expire after 7 years.", "why": "Right. Each stage matches the access pattern, and Deep Archive (12 h standard retrieval) is the cheapest for years of rarely read data." },
-        { "text": "Keep everything in S3 Standard and delete after 7 years.", "why": "Wrong. Paying Standard prices for years of cold data is the most expensive option." },
-        { "text": "Store everything in S3 One Zone-IA.", "why": "Wrong. Compliance data shouldn't sit in a single AZ, and it's pricier than Glacier for 7 years." },
-        { "text": "Lifecycle rule to Glacier Instant Retrieval after 30 days.", "why": "Wrong. Instant Retrieval costs more than Deep Archive, and millisecond access isn't needed." }
+        {
+          "text": "Lifecycle: Standard → Standard-IA at 30 days → Deep Archive at 90 days → expire at 7 years.",
+          "why": "Right. Each stage matches the access pattern, and Deep Archive (12 h standard retrieval) is the cheapest for years of rarely read data."
+        },
+        {
+          "text": "Keep everything in S3 Standard, with a lifecycle rule that deletes after 7 years.",
+          "why": "Wrong. Paying Standard prices for years of cold data is the most expensive option."
+        },
+        {
+          "text": "Store everything in S3 One Zone-IA, and expire objects after 7 years.",
+          "why": "Wrong. Compliance data shouldn't sit in a single AZ, and it's pricier than Glacier for 7 years."
+        },
+        {
+          "text": "Lifecycle: Standard → Glacier Instant Retrieval at 30 days → expire at 7 years.",
+          "why": "Wrong. Instant Retrieval costs more than Deep Archive, and millisecond access isn't needed."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.50",
-      "cards": ["s3-023", "s3-018", "s3-014"]
+      "cards": [
+        "s3-023",
+        "s3-018",
+        "s3-014"
+      ]
     },
     {
       "id": "pq-s3-02",
       "chapter": 6,
       "q": "A company stores data with unpredictable access patterns in S3. Some objects aren't accessed for months, others suddenly become popular. The company wants to optimize storage cost automatically without retrieval fees. Which storage class should it use?",
       "options": [
-        { "text": "S3 Standard-IA", "why": "Wrong. Popular objects would pay retrieval fees each time they're read." },
-        { "text": "S3 Intelligent-Tiering", "why": "Right. It moves each object between tiers based on its own access, with no retrieval fees." },
-        { "text": "S3 Glacier Flexible Retrieval", "why": "Wrong. Retrieval takes minutes to hours and costs extra; it doesn't suit data that suddenly becomes popular." },
-        { "text": "S3 One Zone-IA", "why": "Wrong. Retrieval fees apply, and data sits in one AZ." }
+        {
+          "text": "S3 Standard-IA",
+          "why": "Wrong. Popular objects would pay retrieval fees each time they're read."
+        },
+        {
+          "text": "S3 Intelligent-Tiering",
+          "why": "Right. It moves each object between tiers based on its own access, with no retrieval fees."
+        },
+        {
+          "text": "S3 Glacier Flexible Retrieval",
+          "why": "Wrong. Retrieval takes minutes to hours and costs extra; it doesn't suit data that suddenly becomes popular."
+        },
+        {
+          "text": "S3 One Zone-IA",
+          "why": "Wrong. Retrieval fees apply, and data sits in one AZ."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.50",
-      "cards": ["s3-020"]
+      "cards": [
+        "s3-020"
+      ]
     },
     {
       "id": "pq-s3-03",
       "chapter": 6,
       "q": "A company must protect objects in S3 from accidental deletion and overwrites, and must be able to recover previous versions. What should a solutions architect do?",
       "options": [
-        { "text": "Enable S3 versioning on the bucket.", "why": "Right. Every overwrite keeps the old version, and deletes only add a delete marker that can be removed." },
-        { "text": "Enable S3 Transfer Acceleration.", "why": "Wrong. It speeds up uploads; it doesn't protect data." },
-        { "text": "Enable server access logging.", "why": "Wrong. Logs show who deleted something but can't bring it back." },
-        { "text": "Use S3 Standard-IA.", "why": "Wrong. A storage class doesn't protect against deletion." }
+        {
+          "text": "Enable S3 versioning on the bucket.",
+          "why": "Right. Every overwrite keeps the old version, and deletes only add a delete marker that can be removed."
+        },
+        {
+          "text": "Enable S3 Transfer Acceleration.",
+          "why": "Wrong. It speeds up uploads; it doesn't protect data."
+        },
+        {
+          "text": "Enable server access logging.",
+          "why": "Wrong. Logs show who deleted something but can't bring it back."
+        },
+        {
+          "text": "Use S3 Standard-IA.",
+          "why": "Wrong. A storage class doesn't protect against deletion."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.49",
-      "cards": ["s3-009"]
+      "cards": [
+        "s3-009"
+      ]
     },
     {
       "id": "pq-s3-04",
       "chapter": 6,
       "q": "Regulations require that financial records in S3 can't be deleted or changed by anyone, including the root user, for 7 years. What should a solutions architect configure?",
       "options": [
-        { "text": "S3 Object Lock in governance mode with a 7-year retention period.", "why": "Wrong. Governance mode lets users with special permissions override the lock." },
-        { "text": "S3 Object Lock in compliance mode with a 7-year retention period.", "why": "Right. In compliance mode nobody, not even root, can delete objects or shorten retention." },
-        { "text": "MFA Delete on the bucket.", "why": "Wrong. MFA Delete adds a step for root to delete versions, but root can still do it." },
-        { "text": "A bucket policy denying s3:DeleteObject.", "why": "Wrong. An administrator could change the bucket policy." }
+        {
+          "text": "S3 Object Lock in governance mode with a 7-year retention period.",
+          "why": "Wrong. Governance mode lets users with special permissions override the lock."
+        },
+        {
+          "text": "S3 Object Lock in compliance mode with a 7-year retention period.",
+          "why": "Right. In compliance mode nobody, not even root, can delete objects or shorten retention."
+        },
+        {
+          "text": "MFA Delete on the bucket.",
+          "why": "Wrong. MFA Delete adds a step for root to delete versions, but root can still do it."
+        },
+        {
+          "text": "A bucket policy denying s3:DeleteObject.",
+          "why": "Wrong. An administrator could change the bucket policy."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.54",
-      "cards": ["s3-044", "s3-041"]
+      "cards": [
+        "s3-044",
+        "s3-041"
+      ]
     },
     {
       "id": "pq-s3-05",
       "chapter": 6,
       "q": "A static website is hosted in an S3 bucket. The company wants to serve it worldwide with low latency over HTTPS with a custom domain, while keeping the bucket private. What should a solutions architect do?",
       "options": [
-        { "text": "Enable S3 static website hosting and make the bucket public.", "why": "Wrong. The bucket must stay private, and S3 website endpoints don't support HTTPS." },
-        { "text": "Create a CloudFront distribution with the bucket as origin using Origin Access Control, and allow only that distribution in the bucket policy.", "why": "Right. CloudFront caches worldwide, serves HTTPS with an ACM certificate, and OAC keeps the bucket private." },
-        { "text": "Use S3 Cross-Region Replication to buckets in several Regions.", "why": "Wrong. It's more expensive and still needs public buckets and DNS routing." },
-        { "text": "Put an Application Load Balancer in front of the bucket.", "why": "Wrong. ALBs can't use S3 buckets as targets." }
+        {
+          "text": "Enable S3 static website hosting, make the bucket public, and point Route 53 at it.",
+          "why": "Wrong. The bucket must stay private, and S3 website endpoints don't support HTTPS."
+        },
+        {
+          "text": "Create a CloudFront distribution with Origin Access Control, allowed by the bucket policy.",
+          "why": "Right. CloudFront caches worldwide, serves HTTPS with an ACM certificate, and OAC keeps the bucket private."
+        },
+        {
+          "text": "Replicate the bucket to several Regions with CRR and use Route 53 latency routing.",
+          "why": "Wrong. It's more expensive, the buckets would have to be public, and S3 website endpoints don't do HTTPS."
+        },
+        {
+          "text": "Put an Application Load Balancer with an ACM certificate in front of the bucket.",
+          "why": "Wrong. An ALB is Regional and doesn't cache, so it doesn't give worldwide low latency (it can only reach S3 indirectly, through VPC endpoint IPs)."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.56",
-      "cards": ["cf-001", "s3-008"]
+      "cards": [
+        "cf-001",
+        "s3-008"
+      ]
     },
     {
       "id": "pq-s3-06",
       "chapter": 6,
       "q": "Users around the world upload large files to a single S3 bucket in us-east-1. Uploads from Asia and Europe are slow. How can uploads be made faster with the LEAST change?",
       "options": [
-        { "text": "Enable S3 Transfer Acceleration and use multipart upload.", "why": "Right. Uploads enter the nearest edge location and travel over the AWS network, and multipart sends parts in parallel." },
-        { "text": "Create buckets in each Region and replicate them to us-east-1.", "why": "Wrong. It works but requires routing users to Regional buckets, a much bigger change." },
-        { "text": "Put CloudFront in front of the bucket for downloads.", "why": "Wrong. Caching speeds up downloads, not uploads." },
-        { "text": "Use S3 Express One Zone.", "why": "Wrong. It's a low-latency class for compute in the same AZ, not for long-distance uploads." }
+        {
+          "text": "Enable S3 Transfer Acceleration and use multipart upload.",
+          "why": "Right. Uploads enter the nearest edge location and travel over the AWS network, and multipart sends parts in parallel."
+        },
+        {
+          "text": "Create buckets in each Region and replicate them to us-east-1.",
+          "why": "Wrong. It works but requires routing users to Regional buckets, a much bigger change."
+        },
+        {
+          "text": "Put CloudFront in front of the bucket for downloads.",
+          "why": "Wrong. Caching speeds up downloads, not uploads."
+        },
+        {
+          "text": "Use S3 Express One Zone.",
+          "why": "Wrong. It's a low-latency class for compute in the same AZ, not for long-distance uploads."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.52",
-      "cards": ["s3-031", "s3-003"]
+      "cards": [
+        "s3-031",
+        "s3-003"
+      ]
     },
     {
       "id": "pq-s3-07",
       "chapter": 6,
       "q": "A company enables S3 Cross-Region Replication on a bucket that already contains 50 million objects. A week later, the destination bucket only has the objects written since replication was turned on. How should the company copy the existing objects?",
       "options": [
-        { "text": "Disable and re-enable versioning on the source bucket.", "why": "Wrong. That has no effect on replication of existing objects." },
-        { "text": "Use S3 Batch Replication.", "why": "Right. Batch Replication copies existing objects, and objects whose replication failed, under the same rule." },
-        { "text": "Wait: S3 replicates existing objects in the background within 30 days.", "why": "Wrong. Replication rules only apply to new objects." },
-        { "text": "Turn on S3 Transfer Acceleration on the destination bucket.", "why": "Wrong. It speeds up client transfers, not replication." }
+        {
+          "text": "Disable and re-enable versioning on the source bucket.",
+          "why": "Wrong. That has no effect on replication of existing objects."
+        },
+        {
+          "text": "Use S3 Batch Replication.",
+          "why": "Right. Batch Replication copies existing objects, and objects whose replication failed, under the same rule."
+        },
+        {
+          "text": "Wait: S3 replicates existing objects in the background within 30 days.",
+          "why": "Wrong. Replication rules only apply to new objects."
+        },
+        {
+          "text": "Turn on S3 Transfer Acceleration on the destination bucket.",
+          "why": "Wrong. It speeds up client transfers, not replication."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.49",
-      "cards": ["s3-011", "s3-010"]
+      "cards": [
+        "s3-011",
+        "s3-010"
+      ]
     },
     {
       "id": "pq-s3-08",
       "chapter": 6,
       "q": "A company shares a 200 TB public research dataset in S3. Download costs from thousands of researchers are rising, and the company wants the researchers' AWS accounts to pay for their own downloads. What should it do?",
       "options": [
-        { "text": "Enable Requester Pays on the bucket.", "why": "Right. Authenticated requesters pay the request and data transfer costs." },
-        { "text": "Move the dataset to S3 Glacier Deep Archive.", "why": "Wrong. Storage gets cheaper, but downloads would be slower and add retrieval fees for the company." },
-        { "text": "Use pre-signed URLs with a short expiry.", "why": "Wrong. They control access, not who pays." },
-        { "text": "Put CloudFront in front of the bucket.", "why": "Wrong. It may reduce cost per GB, but the company still pays." }
+        {
+          "text": "Enable Requester Pays on the bucket.",
+          "why": "Right. Authenticated requesters pay the request and data transfer costs."
+        },
+        {
+          "text": "Move the dataset to S3 Glacier Deep Archive.",
+          "why": "Wrong. Storage gets cheaper, but downloads would be slower and add retrieval fees for the company."
+        },
+        {
+          "text": "Use pre-signed URLs with a short expiry.",
+          "why": "Wrong. They control access, not who pays."
+        },
+        {
+          "text": "Put CloudFront in front of the bucket.",
+          "why": "Wrong. It may reduce cost per GB, but the company still pays."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.51",
-      "cards": ["s3-026"]
+      "cards": [
+        "s3-026"
+      ]
     },
     {
       "id": "pq-s3-09",
       "chapter": 6,
       "q": "An S3 bucket must only accept requests coming from the company's VPC through a VPC endpoint. A bucket policy with aws:SourceIp listing the VPC's private CIDR doesn't work. What should the condition use instead?",
       "options": [
-        { "text": "aws:SourceVpce (or aws:SourceVpc)", "why": "Right. Requests through an endpoint are identified by the endpoint or VPC ID, not by IP." },
-        { "text": "aws:PrincipalOrgID", "why": "Wrong. It checks the caller's Organization, not the network path." },
-        { "text": "aws:SecureTransport", "why": "Wrong. It checks whether HTTPS was used." },
-        { "text": "aws:SourceArn", "why": "Wrong. It identifies the AWS resource calling on behalf of a service, like a CloudFront distribution." }
+        {
+          "text": "aws:SourceVpce",
+          "why": "Right. Requests through an endpoint are identified by the endpoint ID (or aws:SourceVpc for the VPC), not by IP."
+        },
+        {
+          "text": "aws:PrincipalOrgID",
+          "why": "Wrong. It checks the caller's Organization, not the network path."
+        },
+        {
+          "text": "aws:SecureTransport",
+          "why": "Wrong. It checks whether HTTPS was used."
+        },
+        {
+          "text": "aws:SourceArn",
+          "why": "Wrong. It identifies the AWS resource calling on behalf of a service, like a CloudFront distribution."
+        }
       ],
-      "answer": [0],
+      "answer": [
+        0
+      ],
       "src": "Guide p.53",
-      "cards": ["s3-038"]
+      "cards": [
+        "s3-038"
+      ]
     },
     {
       "id": "pq-s3-10",
       "chapter": 6,
       "q": "A company wants every object uploaded to S3 to trigger processing by three independent services: one SQS queue for thumbnails, one for metadata extraction and one Lambda function for indexing. S3 event notifications don't allow overlapping rules for the same event and prefix. What should a solutions architect do?",
       "options": [
-        { "text": "Send the S3 event to an SNS topic, and subscribe the two queues and the Lambda function to it.", "why": "Right. SNS fans out one notification to several subscribers." },
-        { "text": "Send S3 events to Amazon EventBridge and create one rule per target.", "why": "Right. EventBridge receives every S3 event once and can route it to many targets." },
-        { "text": "Create three event notification rules on the same prefix.", "why": "Wrong. S3 rejects overlapping rules for the same event type and prefix." },
-        { "text": "Have the Lambda function poll the bucket every minute.", "why": "Wrong. Polling is wasteful and slow compared to events." },
-        { "text": "Enable S3 Cross-Region Replication to three buckets.", "why": "Wrong. Replication copies data; it doesn't notify services." }
+        {
+          "text": "Send the S3 event to an SNS topic, and subscribe the two queues and the Lambda function to it.",
+          "why": "Right. SNS fans out one notification to several subscribers."
+        },
+        {
+          "text": "Send S3 events to Amazon EventBridge and create one rule per target.",
+          "why": "Right. EventBridge receives every S3 event once and can route it to many targets."
+        },
+        {
+          "text": "Create three event notification rules on the same prefix.",
+          "why": "Wrong. S3 rejects overlapping rules for the same event type and prefix."
+        },
+        {
+          "text": "Have the Lambda function poll the bucket every minute.",
+          "why": "Wrong. Polling is wasteful and slow compared to events."
+        },
+        {
+          "text": "Enable S3 Cross-Region Replication to three buckets.",
+          "why": "Wrong. Replication copies data; it doesn't notify services."
+        }
       ],
-      "answer": [0, 1],
+      "answer": [
+        0,
+        1
+      ],
       "src": "Guide p.68",
-      "cards": ["msg-017", "s3-027"]
+      "cards": [
+        "msg-017",
+        "s3-027"
+      ]
     },
     {
       "id": "pq-s3-11",
       "chapter": 6,
       "q": "A company needs to encrypt 500 million existing unencrypted objects in a bucket with SSE-KMS. What is the MOST efficient approach?",
       "options": [
-        { "text": "Write a script that downloads and re-uploads each object.", "why": "Wrong. It works but is slow, error-prone and moves all the data through your machine." },
-        { "text": "Use S3 Inventory to list unencrypted objects, then S3 Batch Operations to copy them in place with SSE-KMS.", "why": "Right. Batch Operations runs one action across billions of objects with retries and a report." },
-        { "text": "Change the bucket's default encryption to SSE-KMS.", "why": "Wrong. Default encryption only applies to new objects." },
-        { "text": "Enable S3 Object Lock.", "why": "Wrong. Object Lock prevents deletion; it doesn't encrypt anything." }
+        {
+          "text": "Write a script that downloads each object and uploads it again with SSE-KMS.",
+          "why": "Wrong. It works but is slow, error-prone and moves all the data through your machine."
+        },
+        {
+          "text": "Use S3 Inventory to list the objects, then S3 Batch Operations to copy them with SSE-KMS.",
+          "why": "Right. Batch Operations runs one action across billions of objects with retries and a report."
+        },
+        {
+          "text": "Change the bucket's default encryption to SSE-KMS, which re-encrypts existing objects.",
+          "why": "Wrong. Default encryption only applies to new objects."
+        },
+        {
+          "text": "Enable S3 Bucket Keys, which encrypts all objects with the bucket-level key.",
+          "why": "Wrong. Bucket Keys reduce KMS calls for SSE-KMS; they don't encrypt existing objects."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.51",
-      "cards": ["s3-028", "s3-035"]
+      "cards": [
+        "s3-028",
+        "s3-035"
+      ]
     },
     {
       "id": "pq-s3-12",
       "chapter": 6,
       "q": "A company has one bucket used by 20 applications, each needing access to its own prefix. The bucket policy has grown huge and hard to manage. What should a solutions architect recommend?",
       "options": [
-        { "text": "Create one bucket per application.", "why": "Wrong. It works but means migrating data and changing all applications." },
-        { "text": "Create an S3 Access Point per application, each with its own policy scoped to its prefix.", "why": "Right. Access points split one huge policy into small per-application ones, each with its own endpoint." },
-        { "text": "Use S3 ACLs per object.", "why": "Wrong. ACLs are legacy, disabled by default, and even harder to manage." },
-        { "text": "Use IAM groups instead of the bucket policy.", "why": "Wrong. Applications use roles, and cross-account access would still need the bucket policy." }
+        {
+          "text": "Create one bucket per application and migrate each prefix to its bucket.",
+          "why": "Wrong. It works but means migrating data and changing all applications."
+        },
+        {
+          "text": "Create an S3 Access Point per application, each with its own policy.",
+          "why": "Right. Access points split one huge policy into small per-application ones, each with its own endpoint."
+        },
+        {
+          "text": "Grant access with S3 ACLs on each application's objects.",
+          "why": "Wrong. ACLs are legacy, disabled by default, and even harder to manage."
+        },
+        {
+          "text": "Replace the bucket policy with IAM groups, one per application.",
+          "why": "Wrong. Applications use roles, and cross-account access would still need the bucket policy."
+        }
       ],
-      "answer": [1],
+      "answer": [
+        1
+      ],
       "src": "Guide p.55",
-      "cards": ["s3-047"]
+      "cards": [
+        "s3-047"
+      ]
     }
   ]
 }
