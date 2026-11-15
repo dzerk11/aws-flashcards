@@ -1,7 +1,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import type { CardState, Deck, Filter, Mode, Progress } from '@/types'
 import { dayKey, emptyProgress, record } from './scheduler'
-import { CloudStore, LocalStore, pendingCount, syncState, type ProgressStore } from './store'
+import { CloudStore, LocalStore, pendingCount, practiceAttempt, syncState, type ProgressStore } from './store'
 
 export { pendingCount, syncState }
 import { authEnabled, initAuth } from './auth'
@@ -68,8 +68,19 @@ export function undoAnswer(u: UndoEntry) {
   if (u.knew) today.right = Math.max(0, today.right - 1)
   else today.wrong = Math.max(0, today.wrong - 1)
   days[u.day] = today
-  progress.value = { version: 1, cards, days }
+  progress.value = { ...progress.value, cards, days }
   store.commit(d.id, progress.value, { kind: 'undo', opId: opId(), cardId: u.cardId, state: u.prev ?? null, day: u.day, knew: u.knew })
+}
+
+/** Records one attempt at a practice question. Practice results don't touch cards or daily stats. */
+export function answerPractice(questionId: string, correct: boolean) {
+  const d = deck.value
+  if (!d) return
+  const at = now()
+  const practice = { ...(progress.value.practice ?? {}) }
+  practice[questionId] = practiceAttempt(practice[questionId], correct, at)
+  progress.value = { ...progress.value, practice }
+  store.commit(d.id, progress.value, { kind: 'practice', opId: opId(), questionId, correct, at })
 }
 
 /** Clears the current deck's progress. */

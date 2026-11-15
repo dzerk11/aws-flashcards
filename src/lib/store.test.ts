@@ -61,3 +61,15 @@ describe('applyOpsLocally (mirrors the server rules)', () => {
     expect(applyOpsLocally(record(emptyProgress(), 'x', true, T, 'srs'), [{ kind: 'reset', opId: 'r' }])).toEqual(emptyProgress())
   })
 })
+
+describe('practice results', () => {
+  it('pending practice attempts show on top of the server copy, and parse keeps them', () => {
+    const ops: Op[] = [
+      { kind: 'practice', opId: '1', questionId: 'q1', correct: true, at: 5 },
+      { kind: 'practice', opId: '2', questionId: 'q1', correct: false, at: 9 },
+    ]
+    const view = applyOpsLocally(emptyProgress(), ops)
+    expect(view.practice?.q1).toEqual({ seen: 2, right: 1, wrong: 1, lastAt: 9, last: false })
+    expect(parseProgress(JSON.stringify(view)).practice?.q1.seen).toBe(2)
+  })
+})

@@ -6,6 +6,7 @@ import { go } from '@/lib/router'
 import TopicGroups from '@/components/TopicGroups.vue'
 import DeckPicker from '@/components/DeckPicker.vue'
 import DeckProgress from '@/components/DeckProgress.vue'
+import { practiceScore } from '@/lib/practice'
 
 const pool = computed(() => filterCards(cards.value, progress.value, filter))
 const c = computed(() => {
@@ -61,6 +62,18 @@ const metrics = computed(() => [
   { label: 'Learning', value: c.value.learning, cls: 'text-warn' },
   { label: 'Mastered', value: c.value.mastered, cls: 'text-good' },
 ])
+
+const practice = computed(() => {
+  const all = deck.value?.practice ?? []
+  const qs = filter.topics.length ? all.filter((q) => filter.topics.includes(q.topic)) : all
+  return { all: all.length, ...practiceScore(qs, progress.value.practice) }
+})
+const practiceSummary = computed(() => {
+  const p = practice.value
+  if (!p.total) return 'No questions for these topics yet'
+  if (!p.answered) return `${p.total} questions in the style of the real exam`
+  return `${p.answered} of ${p.total} answered · ${Math.round((p.right / p.answered) * 100)}% right`
+})
 
 const topicsOpen = ref(false)
 
@@ -147,7 +160,17 @@ function resetFilters() {
 
       <!-- Filters -->
       <section class="flex flex-col gap-3">
-        <h2 class="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-2">Filters</h2>
+        <template v-if="practice.all">
+          <h2 class="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-2">Exam practice</h2>
+          <button class="tile flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:brightness-[.98]" @click="go('practice')">
+            <span class="min-w-0">
+              <span class="block font-medium">Scenario questions</span>
+              <span class="block text-[13px] text-ink-2">{{ practiceSummary }}</span>
+            </span>
+            <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </template>
+        <h2 class="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-2" :class="practice.all ? 'mt-3' : ''">Filters</h2>
         <div class="tile divide-y divide-line">
           <button class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left" @click="topicsOpen = true">
             <span class="min-w-0">

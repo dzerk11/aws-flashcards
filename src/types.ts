@@ -41,10 +41,37 @@ export interface DeckMeta {
   groups?: { name: string; chapters: number[] }[]
 }
 
+/** One exam-style question: a scenario with 4–5 options, one or two of them right. */
+export interface PracticeQuestionData {
+  id: string
+  /** Chapter (topic) the question belongs to, as in the chapter files. */
+  chapter: number
+  q: string
+  /** Each option explains why it is right or wrong. */
+  options: { text: string; why: string }[]
+  /** Indexes of the right options (two for "choose two" questions). */
+  answer: number[]
+  src?: string
+  /** Related card ids. */
+  cards?: string[]
+}
+
+/** src/data/decks/<deck>/practice/NN-topic.json */
+export interface PracticeFile {
+  questions: PracticeQuestionData[]
+}
+
+export interface PracticeQuestion extends PracticeQuestionData {
+  topic: string
+  /** Relative chance of being picked, from the chapter's exam weight. */
+  weight: number
+}
+
 /** What the API (or the local loader) returns for each deck. */
 export interface DeckBundle {
   meta: DeckMeta
   chapters: ChapterFile[]
+  practice?: PracticeFile[]
 }
 
 export interface TopicGroup {
@@ -54,6 +81,7 @@ export interface TopicGroup {
 
 export interface Deck extends DeckMeta {
   cards: Card[]
+  practice: PracticeQuestion[]
   topics: string[]
   topicGroups: TopicGroup[]
 }
@@ -75,12 +103,24 @@ export interface DayStats {
   wrong: number
 }
 
+/** Results of one practice question. */
+export interface PracticeState {
+  seen: number
+  right: number
+  wrong: number
+  lastAt: number
+  /** Whether the latest attempt was right. */
+  last: boolean
+}
+
 /** Progress for one deck. */
 export interface Progress {
   version: 1
   cards: Record<string, CardState>
   /** Keyed by local date, YYYY-MM-DD */
   days: Record<string, DayStats>
+  /** Practice question results, keyed by question id. Separate from cards and daily stats. */
+  practice?: Record<string, PracticeState>
 }
 
 export interface Filter {

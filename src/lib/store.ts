@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { CardState, Progress } from '@/types'
+import type { CardState, PracticeState, Progress } from '@/types'
 import { emptyProgress } from './scheduler'
 import { api } from './api'
 import { cachedIdToken } from './auth'
@@ -8,6 +8,7 @@ import { cachedIdToken } from './auth'
 export type Op =
   | { kind: 'answer'; opId: string; cardId: string; state: CardState; day: string; knew: boolean }
   | { kind: 'undo'; opId: string; cardId: string; state: CardState | null; day: string; knew: boolean }
+  | { kind: 'practice'; opId: string; questionId: string; correct: boolean; at: number }
   | { kind: 'reset'; opId: string }
 
 export interface ProgressStore {
@@ -263,6 +264,7 @@ export class CloudStore implements ProgressStore {
 export function applyOpsLocally(progress: Progress, ops: Op[]): Progress {
   const cards = { ...progress.cards }
   const days = { ...progress.days }
+  const practice = { ...(progress.practice ?? {}) }
   const bump = (day: string, knew: boolean, by: number) => {
     const d = { ...(days[day] ?? { right: 0, wrong: 0 }) }
     if (knew) d.right = Math.max(0, d.right + by)
@@ -278,13 +280,31 @@ export function applyOpsLocally(progress: Progress, ops: Op[]): Progress {
       if (op.state === null) delete cards[op.cardId]
       else cards[op.cardId] = op.state
       bump(op.day, op.knew, -1)
+    } else if (op.kind === 'practice') {
+      practice[op.questionId] = practiceAttempt(practice[op.questionId], op.correct, op.at)
     } else {
       for (const k of Object.keys(cards)) delete cards[k]
       for (const k of Object.keys(days)) delete days[k]
+      for (const k of Object.keys(practice)) delete practice[k]
     }
   }
-  return { version: 1, cards, days }
+  return withPractice({ version: 1, cards, days }, practice)
 }
+
+/** A practice question's results after one more attempt (same rule as api/progress.mjs). */
+export function practiceAttempt(prev: PracticeState | undefined, correct: boolean, at: number): PracticeState {
+  const p = prev ?? { seen: 0, right: 0, wrong: 0, lastAt: 0, last: false }
+  return {
+    seen: p.seen + 1,
+    right: p.right + (correct ? 1 : 0),
+    wrong: p.wrong + (correct ? 0 : 1),
+    lastAt: Math.max(p.lastAt, at),
+    last: at >= p.lastAt ? correct : p.last,
+  }
+}
+
+const withPractice = (p: Progress, practice: Record<string, PracticeState>): Progress =>
+  Object.keys(practice).length ? { ...p, practice } : p
 
 /** Parses and sanity-checks a progress file. Throws on bad input. */
 export function parseProgress(raw: string): Progress {
@@ -292,7 +312,7 @@ export function parseProgress(raw: string): Progress {
   if (!data || data.version !== 1 || typeof data.cards !== 'object' || data.cards === null) {
     throw new Error('Not a Flashcards progress file')
   }
-  return { version: 1, cards: data.cards, days: data.days ?? {} }
+  return withPractice({ version: 1, cards: data.cards, days: data.days ?? {} }, data.practice ?? {})
 }
 
 /** Combines two copies of the same deck's progress: per card the most recently answered wins; per day the larger counts win. */
@@ -307,7 +327,12 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     const mine = days[d]
     days[d] = mine ? { right: Math.max(mine.right, s.right), wrong: Math.max(mine.wrong, s.wrong) } : s
   }
-  return { version: 1, cards, days }
+  const practice = { ...(a.practice ?? {}) }
+  for (const [id, s] of Object.entries(b.practice ?? {})) {
+    const mine = practice[id]
+    if (!mine || s.lastAt > mine.lastAt) practice[id] = s
+  }
+  return withPractice({ version: 1, cards, days }, practice)
 }
 
 export function downloadProgress(deckId: string, p: Progress): void {

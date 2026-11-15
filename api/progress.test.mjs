@@ -59,3 +59,24 @@ test('merge keeps the newest answer per card', () => {
   assert.ok(m.cards.c)
   assert.deepEqual(m.days.d, { right: 9, wrong: 4 })
 })
+
+test('practice attempts are counted once, kept through answers, cleared by reset', () => {
+  const ops = [
+    { kind: 'practice', opId: 'p1', questionId: 'q1', correct: false, at: 10 },
+    { kind: 'practice', opId: 'p2', questionId: 'q1', correct: true, at: 20 },
+  ]
+  const first = applyOps(emptyProgress(), [], ops)
+  const again = applyOps(first.progress, first.applied, [...ops, { kind: 'answer', opId: 'a', cardId: 'c', state: st(30), day: 'd', knew: true }])
+  assert.deepEqual(again.progress.practice.q1, { seen: 2, right: 1, wrong: 1, lastAt: 20, last: true })
+  assert.deepEqual(again.progress.days.d, { right: 1, wrong: 0 }) // practice doesn't count as a card answer
+  const reset = applyOps(again.progress, again.applied, [{ kind: 'reset', opId: 'r' }])
+  assert.equal(reset.progress.practice, undefined)
+})
+
+test('merge keeps the latest practice result per question', () => {
+  const a = { ...emptyProgress(), practice: { q1: { seen: 1, right: 1, wrong: 0, lastAt: 10, last: true } } }
+  const b = { ...emptyProgress(), practice: { q1: { seen: 3, right: 1, wrong: 2, lastAt: 30, last: false } } }
+  assert.equal(mergeProgress(a, b).practice.q1.lastAt, 30)
+  assert.equal(mergeProgress(b, a).practice.q1.lastAt, 30)
+  assert.equal(mergeProgress(emptyProgress(), emptyProgress()).practice, undefined)
+})

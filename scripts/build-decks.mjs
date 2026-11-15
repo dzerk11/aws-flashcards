@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Bundles src/data/decks into one JSON array ([{ meta, chapters }]) for the API Lambda.
 // Usage: node scripts/build-decks.mjs <output file>
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const out = process.argv[2]
@@ -21,8 +21,18 @@ const bundles = readdirSync(root)
       .filter((f) => f.endsWith('.json') && f !== 'deck.json')
       .sort()
       .map((f) => read(join(root, d, f))),
+    practice: existsSync(join(root, d, 'practice'))
+      ? readdirSync(join(root, d, 'practice'))
+          .filter((f) => f.endsWith('.json'))
+          .sort()
+          .map((f) => read(join(root, d, 'practice', f)))
+      : [],
   }))
 
 mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, JSON.stringify(bundles))
-console.log(`Wrote ${bundles.length} deck(s), ${bundles.reduce((n, b) => n + b.chapters.reduce((m, c) => m + c.cards.length, 0), 0)} cards to ${out}`)
+const count = (f) => bundles.reduce((n, b) => n + f(b), 0)
+console.log(
+  `Wrote ${bundles.length} deck(s), ${count((b) => b.chapters.reduce((m, c) => m + c.cards.length, 0))} cards, ` +
+    `${count((b) => b.practice.reduce((m, p) => m + p.questions.length, 0))} practice questions to ${out}`,
+)

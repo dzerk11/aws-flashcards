@@ -130,15 +130,15 @@ export function counts(cards: Card[], p: Progress, now: number): Counts {
 }
 
 /** Picks one card at random, in proportion to its weight (cards without a weight count as 1). */
-export function pickWeighted(cards: Card[], rng: () => number = Math.random): Card | null {
-  if (!cards.length) return null
-  const total = cards.reduce((n, c) => n + (c.weight ?? 1), 0)
+export function pickWeighted<T extends { weight?: number }>(items: T[], rng: () => number = Math.random): T | null {
+  if (!items.length) return null
+  const total = items.reduce((n, c) => n + (c.weight ?? 1), 0)
   let r = rng() * total
-  for (const c of cards) {
+  for (const c of items) {
     r -= c.weight ?? 1
     if (r < 0) return c
   }
-  return cards[cards.length - 1]
+  return items[items.length - 1]
 }
 
 export type NextResult = { card: Card } | { card: null; nextDueAt: number | null }

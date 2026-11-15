@@ -1,10 +1,10 @@
-import type { Card, Deck, DeckBundle, TopicGroup } from '@/types'
+import type { Card, Deck, DeckBundle, PracticeQuestion, TopicGroup } from '@/types'
 
 /** Low-priority cards are picked this much less often. */
 export const LOW_PRIORITY_FACTOR = 0.3
 
 /** Turns a deck bundle (meta + chapter files) into a ready-to-use deck. Invalid or duplicate cards are skipped. */
-export function buildDeck({ meta, chapters }: DeckBundle): Deck {
+export function buildDeck({ meta, chapters, practice = [] }: DeckBundle): Deck {
   const cards: Card[] = []
   const seen = new Set<string>()
   for (const ch of [...chapters].sort((a, b) => a.chapter - b.chapter)) {
@@ -29,5 +29,18 @@ export function buildDeck({ meta, chapters }: DeckBundle): Deck {
   const rest = [...chapters].sort((a, b) => a.chapter - b.chapter).filter((ch) => !used.has(ch.chapter)).map((ch) => ch.topic)
   if (rest.length) topicGroups.push({ name: topicGroups.length ? 'Other' : 'Topics', topics: rest })
 
-  return { ...meta, cards, topics, topicGroups: topicGroups.filter((g) => g.topics.length) }
+  const questions: PracticeQuestion[] = []
+  const seenQ = new Set<string>()
+  for (const q of practice.flatMap((f) => f.questions)) {
+    const topic = topicOf.get(q.chapter)
+    const valid = q.id && q.q && topic && q.options?.length >= 2 && q.answer?.length && q.answer.every((i) => q.options[i])
+    if (!valid || seenQ.has(q.id)) {
+      console.warn(`Skipping invalid or duplicate practice question in ${meta.id}`, q)
+      continue
+    }
+    seenQ.add(q.id)
+    questions.push({ ...q, topic, weight: meta.weights?.[String(q.chapter)] ?? 1 })
+  }
+
+  return { ...meta, cards, practice: questions, topics, topicGroups: topicGroups.filter((g) => g.topics.length) }
 }

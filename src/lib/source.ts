@@ -3,7 +3,7 @@ import { api } from './api'
 import { authEnabled } from './auth'
 
 /** The page of the deck's source a card cites ("Guide p.17" → 17), or null. Same rule as scripts/validate-deck.mjs. */
-export function sourcePage(card: Card, deck: Deck | null | undefined): number | null {
+export function sourcePage(card: Pick<Card, 'src'>, deck: Deck | null | undefined): number | null {
   const source = deck?.source
   const m = card.src?.match(/^(.+?) p\.\s*(\d+)/)
   if (!source || !m || m[1] !== source.label) return null

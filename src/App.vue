@@ -7,6 +7,7 @@ import { HOUR, MINUTE } from '@/lib/scheduler'
 import HomeView from '@/views/HomeView.vue'
 import StudyView from '@/views/StudyView.vue'
 import StatsView from '@/views/StatsView.vue'
+import PracticeView from '@/views/PracticeView.vue'
 
 const tab = computed(() => (route.value === 'stats' ? 'stats' : 'home'))
 const offsetLabel = computed(() => `${Math.round(timeOffset.value / MINUTE)} min`)
@@ -124,6 +125,7 @@ onMounted(async () => {
         <HomeView v-if="route === 'home'" />
         <StudyView v-else-if="route === 'study'" :key="`srs-${deck.id}`" mode="srs" />
         <StudyView v-else-if="route === 'random'" :key="`random-${deck.id}`" mode="random" />
+        <PracticeView v-else-if="route === 'practice'" :key="`practice-${deck.id}`" />
         <StatsView v-else />
       </template>
     </main>
