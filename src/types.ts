@@ -5,6 +5,8 @@ export interface Card {
   chapter: number
   front: string
   back: string
+  /** Why the answer is what it is: the reasoning, and how the exam tests it. */
+  why?: string
   note?: string
   tags: string[]
   src?: string
@@ -28,6 +30,11 @@ export interface DeckMeta {
   subtitle?: string
   /** ISO local date-time; shows a countdown on the home screen. */
   examDate?: string
+  /**
+   * The document cards cite as "<label> p.<n>" (e.g. "Guide p.17"). Its pages are rendered with
+   * scripts/render-source.sh and served by the API, so a flipped card can show the page.
+   */
+  source?: { label: string; pages: number }
   /** How often each chapter's topic shows up in the exam, keyed by chapter number (default 1). */
   weights?: Record<string, number>
   /** Optional grouping of chapters for the topic picker. */

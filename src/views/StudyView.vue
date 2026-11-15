@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Card, Mode } from '@/types'
-import { answerCard, cards, filter, now, progress, tick, undoAnswer, type UndoEntry } from '@/lib/app'
+import { answerCard, cards, deck, filter, now, progress, tick, undoAnswer, type UndoEntry } from '@/lib/app'
+import { sourcePage } from '@/lib/source'
 import { counts, filterCards, nextAhead, nextRandom, nextSrs } from '@/lib/scheduler'
 import { go } from '@/lib/router'
 import FlashCard from '@/components/FlashCard.vue'
 import DeckProgress from '@/components/DeckProgress.vue'
+import SourceSheet from '@/components/SourceSheet.vue'
 
 const props = defineProps<{ mode: Mode }>()
 
@@ -16,6 +18,8 @@ const ahead = ref(false)
 const nextDueAt = ref<number | null>(null)
 const recent: string[] = []
 const done = ref(0)
+const sourceOpen = ref(false)
+const page = computed(() => (current.value ? sourcePage(current.value, deck.value) : null))
 let undoStack: { entry: UndoEntry; card: Card; knew: boolean }[] = []
 
 function pick() {
@@ -86,8 +90,12 @@ watch(tick, () => {
 })
 
 function onKey(e: KeyboardEvent) {
-  if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.metaKey || e.ctrlKey || e.altKey || sourceOpen.value) return
   const k = e.key.toLowerCase()
+  if (k === 'g' && flipped.value && page.value) {
+    sourceOpen.value = true
+    return
+  }
   if (k === ' ' || k === 'enter') {
     e.preventDefault()
     if (current.value && !flipped.value) flipped.value = true
@@ -128,6 +136,8 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
         :card="current"
         :state="progress.cards[current.id]"
         :flipped="flipped"
+        :source-page="page"
+        @source="sourceOpen = true"
         @flip="flipped = true"
         @answer="answer"
       />
@@ -165,5 +175,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
         <button class="btn-soft" @click="go('home')">Back</button>
       </div>
     </div>
+
+    <SourceSheet :open="sourceOpen" :page="page" @close="sourceOpen = false" />
   </div>
 </template>

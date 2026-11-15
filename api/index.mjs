@@ -9,6 +9,8 @@
 //   POST /api/progress/{deck}/ops   apply operations (answer, undo, reset); returns the new progress
 //   PUT  /api/progress/{deck}       merge a whole progress object in (import, or a one-time migration
 //                                   of an old browser copy); newest answer per card wins
+//   GET  /api/source/{deck}/{page}  one page of the deck's source (e.g. the study guide) as a PNG,
+//                                   read from a private bucket
 //
 // The authorizer has already checked the token's signature, expiry, issuer and audience.
 // The email allowlist is checked again here as defence in depth (the user pool is shared).
@@ -16,6 +18,7 @@ import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb'
+import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { applyOps, emptyProgress, isProgress, mergeProgress } from './progress.mjs'
 
 const decks = JSON.parse(readFileSync(new URL('./decks.json', import.meta.url), 'utf8'))
@@ -24,6 +27,9 @@ const deckIds = new Set(decks.map((d) => d.meta.id))
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}))
 const TABLE = process.env.TABLE_NAME
+const s3 = new S3Client({})
+const SOURCE_BUCKET = process.env.SOURCE_BUCKET
+const sourcePages = new Map(decks.map((d) => [d.meta.id, d.meta.source?.pages ?? 0]))
 const ALLOWED = (process.env.ALLOWED_EMAILS ?? '')
   .split(',')
   .map((e) => e.trim().toLowerCase())
@@ -78,6 +84,9 @@ async function update(userId, deck, change) {
   return json(409, { error: 'Too many concurrent updates, try again' })
 }
 
+/** Must match scripts/render-source.sh: <deck>/p017.png */
+const sourceKey = (deck, page) => `${deck}/p${String(page).padStart(3, '0')}.png`
+
 export const handler = async (event) => {
   const claims = event.requestContext?.authorizer?.jwt?.claims ?? {}
   const email = String(claims.email ?? '').toLowerCase()
@@ -97,6 +106,24 @@ export const handler = async (event) => {
 
   const deck = event.pathParameters?.deck
   if (!deckIds.has(deck)) return json(404, { error: 'Unknown deck' })
+
+  if (event.routeKey === 'GET /api/source/{deck}/{page}') {
+    const page = Number(event.pathParameters?.page)
+    if (!Number.isInteger(page) || page < 1 || page > sourcePages.get(deck)) return json(404, { error: 'No such page' })
+    try {
+      const obj = await s3.send(new GetObjectCommand({ Bucket: SOURCE_BUCKET, Key: sourceKey(deck, page) }))
+      return {
+        statusCode: 200,
+        // The page never changes for a given deck version; let the browser keep it for a week.
+        headers: { 'content-type': 'image/png', 'cache-control': 'private, max-age=604800' },
+        isBase64Encoded: true,
+        body: Buffer.from(await obj.Body.transformToByteArray()).toString('base64'),
+      }
+    } catch (e) {
+      if (e?.name === 'NoSuchKey') return json(404, { error: 'Page not uploaded' })
+      throw e
+    }
+  }
 
   switch (event.routeKey) {
     case 'GET /api/progress/{deck}': {

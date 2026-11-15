@@ -2,3 +2,5 @@ node_modules
 dist
 *.local
 .DS_Store
+# Page images rendered from the source PDFs (scripts/render-source.sh); private, uploaded by deploy.sh
+sources/

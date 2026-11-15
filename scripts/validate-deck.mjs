@@ -4,6 +4,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
+/** "Guide p.17" → 17 when the label matches (same rule as src/lib/source.ts), else null. */
+const sourcePage = (src, label) => {
+  const m = typeof src === 'string' ? src.match(/^(.+?) p\.\s*(\d+)/) : null
+  return m && m[1] === label ? Number(m[2]) : null
+}
+
 const root = join(import.meta.dirname, '..', 'src', 'data', 'decks')
 const TAGS = new Set(['numbers', 'vs', 'changed'])
 const errors = []
@@ -22,6 +28,10 @@ for (const dir of deckDirs) {
   if (meta.id !== dir) errors.push(`${dir}/deck.json: "id" must equal the folder name ("${dir}")`)
   if (!meta.name) errors.push(`${dir}/deck.json: missing "name"`)
   if (meta.examDate && Number.isNaN(new Date(meta.examDate).getTime())) errors.push(`${dir}/deck.json: invalid "examDate"`)
+  const source = meta.source
+  if (source && (typeof source.label !== 'string' || !source.label || !Number.isInteger(source.pages) || source.pages < 1)) {
+    errors.push(`${dir}/deck.json: "source" must be { "label": "...", "pages": <number> }`)
+  }
 
   const ids = new Map()
   const fronts = new Map()
@@ -29,6 +39,7 @@ for (const dir of deckDirs) {
   const byTopic = {}
   const byTag = {}
   let total = 0
+  let withWhy = 0
   for (const file of readdirSync(path).filter((f) => f.endsWith('.json') && f !== 'deck.json').sort()) {
     const at = `${dir}/${file}`
     let ch
@@ -61,7 +72,13 @@ for (const dir of deckDirs) {
         byTag[t] = (byTag[t] ?? 0) + 1
       }
       for (const k of Object.keys(c)) {
-        if (!['id', 'front', 'back', 'note', 'tags', 'src', 'priority'].includes(k)) errors.push(`${where}: unknown field "${k}"`)
+        if (!['id', 'front', 'back', 'why', 'note', 'tags', 'src', 'priority'].includes(k)) errors.push(`${where}: unknown field "${k}"`)
+      }
+      if (c.why !== undefined && (typeof c.why !== 'string' || !c.why.trim())) errors.push(`${where}: "why" must be non-empty text`)
+      if (c.why) withWhy++
+      const page = source && sourcePage(c.src, source.label)
+      if (page !== null && page !== undefined && (page < 1 || page > source.pages)) {
+        errors.push(`${where}: "${c.src}" is past the last page of the ${source.label} (${source.pages})`)
       }
       if (c.priority !== undefined && c.priority !== 'low') errors.push(`${where}: priority must be "low" or absent`)
       if (c.priority === 'low') {
@@ -83,7 +100,7 @@ for (const dir of deckDirs) {
   console.log(`\n${meta.name ?? dir} (${dir})`)
   for (const [t, n] of Object.entries(byTopic).sort()) console.log(`  ${t.padEnd(28)} ${n}`)
   console.log('  Tags:', Object.entries(byTag).map(([t, n]) => `${t} ${n}`).join(' · ') || 'none')
-  console.log(`  Cards: ${total}`)
+  console.log(`  Cards: ${total} (${withWhy} with a "why")`)
   grand += total
 }
 

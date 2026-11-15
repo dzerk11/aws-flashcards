@@ -29,6 +29,7 @@ output() {
     --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
 }
 BUCKET=$(output BucketName)
+SOURCE_BUCKET=$(output SourceBucketName)
 DISTRIBUTION=$(output DistributionId)
 FUNCTION=$(output FunctionName)
 CLIENT_ID=$(output UserPoolClientId)
@@ -42,6 +43,11 @@ node scripts/build-decks.mjs "$BUILD/decks.json"
 (cd "$BUILD" && zip -q -r function.zip index.mjs progress.mjs decks.json)
 aws lambda update-function-code --function-name "$FUNCTION" --zip-file "fileb://$BUILD/function.zip" --query 'CodeSize' --output text
 aws lambda wait function-updated-v2 --function-name "$FUNCTION"
+
+if [ -d sources ]; then
+  step "Uploading source pages to s3://$SOURCE_BUCKET"
+  aws s3 sync sources/ "s3://$SOURCE_BUCKET/" --size-only --delete --only-show-errors
+fi
 
 step "Building the web app"
 VITE_COGNITO_AUTHORITY="https://cognito-idp.$AWS_REGION.amazonaws.com/$USER_POOL_ID" \

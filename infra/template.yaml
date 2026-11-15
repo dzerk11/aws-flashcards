@@ -63,6 +63,18 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  # Page images of each deck's source (e.g. the study guide). Private: only the API Lambda reads them.
+  SourceBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+
   # ---------- API: HTTP API → Lambda ----------
   ApiFunctionRole:
     Type: AWS::IAM::Role
@@ -83,6 +95,13 @@ Resources:
               - Effect: Allow
                 Action: [dynamodb:GetItem, dynamodb:PutItem]
                 Resource: !GetAtt ProgressTable.Arn
+        - PolicyName: source-pages
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${SourceBucket.Arn}/*'
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -104,6 +123,7 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref ProgressTable
+          SOURCE_BUCKET: !Ref SourceBucket
           ALLOWED_EMAILS: !Ref AllowedEmails
       # Placeholder: scripts/deploy.sh uploads the real code (api/index.mjs + the decks)
       Code:
@@ -167,6 +187,15 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: PUT /api/progress/{deck}
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${ApiIntegration}'
+
+  RouteSourcePage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: GET /api/source/{deck}/{page}
       AuthorizationType: JWT
       AuthorizerId: !Ref JwtAuthorizer
       Target: !Sub 'integrations/${ApiIntegration}'
@@ -283,6 +312,8 @@ Outputs:
     Value: !Sub 'https://${DomainName}'
   BucketName:
     Value: !Ref SiteBucket
+  SourceBucketName:
+    Value: !Ref SourceBucket
   DistributionId:
     Value: !Ref Distribution
   FunctionName:

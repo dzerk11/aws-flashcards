@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import type { Card, CardState } from '@/types'
 
-const props = defineProps<{ card: Card; state?: CardState; flipped: boolean }>()
-const emit = defineEmits<{ flip: []; answer: [knew: boolean] }>()
+const props = defineProps<{ card: Card; state?: CardState; flipped: boolean; sourcePage?: number | null }>()
+const emit = defineEmits<{ flip: []; answer: [knew: boolean]; source: [] }>()
 
 const SWIPE = 90
 const dx = ref(0)
@@ -82,7 +82,7 @@ const swipeTint = computed(() =>
       >
         <div class="flex items-center justify-between gap-3 text-[12px] font-medium text-ink-2">
           <span class="min-w-0 truncate">{{ card.front }}</span>
-          <span v-if="card.src" class="shrink-0 text-ink-3">{{ card.src }}</span>
+          <span v-if="card.src && !sourcePage" class="shrink-0 text-ink-3">{{ card.src }}</span>
         </div>
         <p class="my-auto whitespace-pre-line py-6 text-center text-[20px] font-medium leading-relaxed text-balance sm:text-[22px] lg:text-[26px]">
           {{ card.back }}
@@ -90,8 +90,19 @@ const swipeTint = computed(() =>
         <p v-if="card.note" class="rounded-2xl bg-surface-2 px-4 py-3 text-[14px] leading-relaxed text-ink-2 lg:text-[15px]">
           <span class="font-semibold text-ink">Exam · </span>{{ card.note }}
         </p>
-        <div v-if="card.tags.length" class="mt-3 flex gap-1.5">
+        <div v-if="card.tags.length || sourcePage" class="mt-3 flex items-center gap-1.5">
           <span v-for="t in card.tags" :key="t" class="rounded-full border border-line px-2 py-0.5 text-[11px] text-ink-3">{{ t }}</span>
+          <button
+            v-if="sourcePage"
+            class="ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1.5 text-[13px] font-medium text-accent transition hover:bg-accent/15"
+            :tabindex="flipped ? 0 : -1"
+            @pointerdown.stop
+            @click.stop="emit('source')"
+          >
+            <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 5.5C8.5 4.3 6.3 3.8 3.5 4v11c2.8-.2 5 .3 6.5 1.5 1.5-1.2 3.7-1.7 6.5-1.5V4c-2.8-.2-5 .3-6.5 1.5Zm0 0v11"/></svg>
+            {{ card.src }}
+            <span class="kbd hidden border-accent/30 text-accent/80 sm:inline">G</span>
+          </button>
         </div>
       </section>
     </div>

@@ -146,7 +146,7 @@ function resetFilters() {
         </div>
         <p class="hidden px-1 text-[12px] text-ink-3 sm:block">
           <span class="kbd">Space</span> reveal · <span class="kbd">←</span> didn't know ·
-          <span class="kbd">→</span> knew it · <span class="kbd">U</span> undo
+          <span class="kbd">→</span> knew it · <span class="kbd">U</span> undo · <span class="kbd">G</span> source page
         </p>
       </section>
     </div>
