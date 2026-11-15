@@ -31,7 +31,7 @@ export function dayKey(ts: number): string {
 export function answer(prev: CardState | undefined, knew: boolean, now: number, mode: Mode = 'srs'): CardState {
   const s: CardState = prev
     ? { ...prev }
-    : { step: 0, dueAt: 0, seen: 0, right: 0, wrong: 0, lastAt: 0 }
+    : { step: 0, dueAt: 0, seen: 0, right: 0, wrong: 0, lastAt: 0, firstAt: now }
   s.seen += 1
   s.lastAt = now
   if (!knew) {
@@ -57,6 +57,40 @@ export function record(p: Progress, cardId: string, knew: boolean, now: number, 
     cards: { ...p.cards, [cardId]: answer(p.cards[cardId], knew, now, mode) },
     days: { ...p.days, [key]: knew ? { ...day, right: day.right + 1 } : { ...day, wrong: day.wrong + 1 } },
   }
+}
+
+/** Every new card should have been seen once this many days before the exam, leaving time for reviews. */
+export const PACE_BUFFER_DAYS = 2
+
+export interface Pace {
+  /** New cards to see per day to reach the target day. */
+  perDay: number
+  /** New cards seen for the first time today. */
+  today: number
+  /** New cards not seen yet. */
+  left: number
+  /** Last day for new cards (local midnight). */
+  target: Date
+}
+
+/** How many new cards a day it takes to see the whole deck PACE_BUFFER_DAYS before the exam. */
+export function newCardPace(cards: Card[], p: Progress, now: number, examAt: number): Pace {
+  const todayKey = dayKey(now)
+  let left = 0
+  let today = 0
+  for (const c of cards) {
+    const s = p.cards[c.id]
+    if (!s) left++
+    else if (s.firstAt !== undefined && dayKey(s.firstAt) === todayKey) today++
+  }
+  const midnight = (ts: number) => {
+    const d = new Date(ts)
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  }
+  const target = midnight(examAt - PACE_BUFFER_DAYS * DAY)
+  // Calendar days from today to the target day, both included (rounding absorbs DST shifts).
+  const days = Math.max(1, Math.round((target.getTime() - midnight(now).getTime()) / DAY) + 1)
+  return { perDay: Math.ceil((left + today) / days), today, left, target }
 }
 
 export function isWeak(s: CardState | undefined): boolean {

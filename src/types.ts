@@ -66,6 +66,8 @@ export interface CardState {
   right: number
   wrong: number
   lastAt: number
+  /** When the card was first answered (missing on cards first answered before this was tracked). */
+  firstAt?: number
 }
 
 export interface DayStats {

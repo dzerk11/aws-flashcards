@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { cards, deck, decks, filter, now, progress, tick } from '@/lib/app'
-import { counts, dayKey, filterCards, nextSrs, streak } from '@/lib/scheduler'
+import { counts, dayKey, filterCards, newCardPace, nextSrs, streak } from '@/lib/scheduler'
 import { go } from '@/lib/router'
 import TopicGroups from '@/components/TopicGroups.vue'
 import DeckPicker from '@/components/DeckPicker.vue'
@@ -33,6 +33,17 @@ const examDays = computed<number | null>(() => {
   if (Number.isNaN(exam)) return null
   return Math.max(0, Math.ceil((exam - now()) / 86_400_000))
 })
+// Daily target for new cards, across the whole deck (filters ignored), so every card is seen before the exam.
+const pace = computed(() => {
+  void tick.value
+  if (!deck.value?.examDate) return null
+  const exam = new Date(deck.value.examDate).getTime()
+  if (Number.isNaN(exam) || exam < now()) return null
+  return newCardPace(cards.value, progress.value, now(), exam)
+})
+const paceTarget = computed(() =>
+  pace.value?.target.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }),
+)
 const headline = computed(() => {
   const parts: string[] = []
   if (examDays.value !== null) {
@@ -101,6 +112,18 @@ function resetFilters() {
         </div>
 
         <DeckProgress :legend="false" />
+
+        <div v-if="pace" class="-mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-surface-2 px-4 py-3 text-[13px]">
+          <template v-if="pace.left">
+            <span class="text-ink-2">
+              <span class="font-medium text-ink">{{ pace.perDay }} new cards a day</span> to see every card by {{ paceTarget }}
+            </span>
+            <span class="tabular-nums" :class="pace.today >= pace.perDay ? 'font-medium text-good' : 'text-ink-2'">
+              Today {{ pace.today }} / {{ pace.perDay }}<template v-if="pace.today >= pace.perDay"> ✓</template>
+            </span>
+          </template>
+          <span v-else class="text-ink-2">You’ve seen every card. Now focus on due reviews and weak cards.</span>
+        </div>
 
         <div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
           <button class="btn-primary h-14 text-[17px]" :disabled="!pool.length" @click="go('study')">

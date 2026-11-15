@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Card, Progress } from '@/types'
 import {
   AGAIN_DELAY, DAY, HOUR, MASTERED_STEP, answer, counts, emptyProgress, filterCards,
-  nextAhead, nextRandom, nextSrs, pickWeighted, record, streak,
+  newCardPace, nextAhead, nextRandom, nextSrs, pickWeighted, record, streak,
 } from './scheduler'
 
 const NOW = new Date(2026, 10, 14, 10, 0, 0).getTime()
@@ -172,5 +172,31 @@ describe('weighted picks', () => {
     const cards = [card('h', { weight: 3 }), card('l', { weight: 0.3 })]
     const seen = new Set(Array.from({ length: 300 }, () => nextSrs(cards, emptyProgress(), NOW).card?.id))
     expect(seen).toEqual(new Set(['h', 'l']))
+  })
+})
+
+describe('newCardPace', () => {
+  // NOW is Sat 14 Nov 2026 10:00; exam Fri 20 Nov 09:00 → new cards by Wed 18 → 5 days (14–18).
+  const exam = new Date(2026, 10, 20, 9, 0, 0).getTime()
+
+  it('spreads the unseen cards over the days left before the target day', () => {
+    const cards = Array.from({ length: 23 }, (_, i) => card(`c${i}`))
+    const pace = newCardPace(cards, emptyProgress(), NOW, exam)
+    expect(pace).toMatchObject({ perDay: 5, today: 0, left: 23 })
+    expect(pace.target).toEqual(new Date(2026, 10, 18))
+  })
+
+  it('counts cards first seen today towards today, not yesterday ones', () => {
+    const cards = Array.from({ length: 10 }, (_, i) => card(`c${i}`))
+    let p = record(emptyProgress(), 'c0', true, NOW - DAY, 'srs')
+    p = record(p, 'c1', false, NOW, 'srs')
+    p = record(p, 'c1', true, NOW + 1, 'srs')
+    const pace = newCardPace(cards, p, NOW, exam)
+    expect(pace).toMatchObject({ today: 1, left: 8, perDay: 2 }) // (8 + 1) / 5 → 2
+  })
+
+  it('puts everything on today once the target day has passed', () => {
+    const cards = Array.from({ length: 7 }, (_, i) => card(`c${i}`))
+    expect(newCardPace(cards, emptyProgress(), exam - 6 * HOUR, exam).perDay).toBe(7)
   })
 })
