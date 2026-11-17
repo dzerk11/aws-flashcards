@@ -8,18 +8,19 @@ defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const stats = computed(() => {
-  const m: Record<string, { total: number; mastered: number; seen: number }> = {}
+  const m: Record<string, { total: number; mastered: number; learning: number }> = {}
   for (const c of cards.value) {
-    const t = (m[c.topic] ??= { total: 0, mastered: 0, seen: 0 })
+    const t = (m[c.topic] ??= { total: 0, mastered: 0, learning: 0 })
     t.total++
     const s = progress.value.cards[c.id]
     if (s) {
-      t.seen++
       if (s.step >= MASTERED_STEP) t.mastered++
+      else t.learning++
     }
   }
   return m
 })
+const pct = (t: string, k: 'mastered' | 'learning') => (stats.value[t] ? (stats.value[t][k] / stats.value[t].total) * 100 : 0)
 
 const custom = computed(() => filter.topics.length > 0)
 const isOn = (t: string) => filter.topics.includes(t)
@@ -92,11 +93,9 @@ function toggleGroup(topics: string[]) {
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[15px] font-medium">{{ t }}</span>
-                <span class="mt-1 block h-1 overflow-hidden rounded-full bg-surface-2">
-                  <span
-                    class="block h-full rounded-full bg-good transition-all"
-                    :style="{ width: `${stats[t] ? (stats[t].mastered / stats[t].total) * 100 : 0}%` }"
-                  />
+                <span class="mt-1 flex h-1 overflow-hidden rounded-full bg-surface-2">
+                  <span class="block h-full bg-good transition-all" :style="{ width: `${pct(t, 'mastered')}%` }" />
+                  <span class="block h-full bg-warn transition-all" :style="{ width: `${pct(t, 'learning')}%` }" />
                 </span>
               </span>
               <span class="w-14 shrink-0 text-right text-[12px] tabular-nums text-ink-3">
@@ -107,6 +106,6 @@ function toggleGroup(topics: string[]) {
         </ul>
       </div>
     </div>
-    <p class="mt-3 text-[12px] text-ink-3">Green bar and count: cards mastered out of the topic's total.</p>
+    <p class="mt-3 text-[12px] text-ink-3">Bar: green = mastered, yellow = learning. Count: cards mastered out of the topic's total.</p>
   </Sheet>
 </template>

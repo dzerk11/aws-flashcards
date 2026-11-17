@@ -55,8 +55,8 @@ const byTopic = computed(() =>
     return {
       topic,
       total: topicCards.length,
-      seenPct: (seen / topicCards.length) * 100,
       masteredPct: (mastered / topicCards.length) * 100,
+      learningPct: ((seen - mastered) / topicCards.length) * 100,
       accuracy: n ? Math.round((right / n) * 100) : null,
     }
   }),
@@ -148,16 +148,16 @@ function accColor(a: number | null) {
       <div class="tile divide-y divide-line">
         <div v-for="t in byTopic" :key="t.topic" class="flex items-center gap-4 px-5 py-3">
           <div class="w-28 shrink-0 truncate text-[15px] font-medium sm:w-40">{{ t.topic }}</div>
-          <div class="relative h-2 flex-1 overflow-hidden rounded-full bg-surface-2" :title="`${Math.round(t.seenPct)}% seen, ${Math.round(t.masteredPct)}% mastered`">
-            <div class="absolute inset-y-0 left-0 rounded-full bg-accent/30" :style="{ width: `${t.seenPct}%` }" />
-            <div class="absolute inset-y-0 left-0 rounded-full bg-good" :style="{ width: `${t.masteredPct}%` }" />
+          <div class="flex h-2 flex-1 overflow-hidden rounded-full bg-surface-2" :title="`${Math.round(t.masteredPct)}% mastered, ${Math.round(t.learningPct)}% learning`">
+            <div class="h-full bg-good" :style="{ width: `${t.masteredPct}%` }" />
+            <div class="h-full bg-warn" :style="{ width: `${t.learningPct}%` }" />
           </div>
           <div class="w-12 text-right text-[13px] font-semibold tabular-nums" :class="accColor(t.accuracy)">
             {{ t.accuracy === null ? '—' : `${t.accuracy}%` }}
           </div>
         </div>
       </div>
-      <p class="mt-2 text-[12px] text-ink-3">Bar: light = seen, green = mastered. Right: accuracy.</p>
+      <p class="mt-2 text-[12px] text-ink-3">Bar: green = mastered, yellow = learning. Right: accuracy.</p>
     </section>
     </div>
 
