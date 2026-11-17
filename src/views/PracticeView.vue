@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { PracticeQuestion, PracticeState } from '@/types'
 import { answerPractice, deck, filter, progress } from '@/lib/app'
-import { isCorrect, nextPractice, practiceScore, shuffledOrder } from '@/lib/practice'
+import { filterPractice, isCorrect, nextPractice, practiceScore, shuffledOrder } from '@/lib/practice'
 import { go } from '@/lib/router'
 import { sourcePage } from '@/lib/source'
 import SourceSheet from '@/components/SourceSheet.vue'
@@ -10,10 +10,7 @@ import SourceSheet from '@/components/SourceSheet.vue'
 // Exam-style practice: a scenario, 4–5 options, check, then why each option is right or wrong.
 const LETTERS = 'ABCDE'
 
-const pool = computed(() => {
-  const all = deck.value?.practice ?? []
-  return filter.topics.length ? all.filter((q) => filter.topics.includes(q.topic)) : all
-})
+const pool = computed(() => filterPractice(deck.value?.practice ?? [], filter))
 const score = computed(() => practiceScore(pool.value, progress.value.practice))
 
 const current = ref<PracticeQuestion | null>(null)
@@ -188,7 +185,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 
     <div v-else class="m-auto flex flex-col items-center gap-3 py-16 text-center">
       <h2 class="text-[22px] font-semibold">No practice questions here yet</h2>
-      <p class="text-ink-2">{{ filter.topics.length ? 'None match the topics you picked.' : 'This deck has no practice questions.' }}</p>
+      <p class="text-ink-2">{{ filter.topics.length || filter.highYield ? 'None match your filters.' : 'This deck has no practice questions.' }}</p>
       <button class="btn-soft mt-2" @click="go('home')">Back</button>
     </div>
 

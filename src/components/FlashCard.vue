@@ -27,9 +27,10 @@ function up() {
   else if (dx.value < -SWIPE) emit('answer', false)
   dx.value = 0
 }
+/** A tap turns the card over, either way (a swipe on the answer side doesn't). */
 function click() {
   if (moved) return
-  if (!props.flipped) emit('flip')
+  emit('flip')
 }
 
 const badge = computed(() => {
@@ -57,8 +58,8 @@ const swipeTint = computed(() =>
     @click="click"
   >
     <div
-      class="grid grid-cols-[minmax(0,1fr)] transition-transform duration-500 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
-      :class="flipped ? '[transform:rotateY(180deg)]' : 'cursor-pointer'"
+      class="grid cursor-pointer grid-cols-[minmax(0,1fr)] transition-transform duration-500 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
+      :class="flipped ? '[transform:rotateY(180deg)]' : ''"
     >
       <!-- front -->
       <section

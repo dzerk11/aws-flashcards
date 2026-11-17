@@ -5,6 +5,10 @@ export const LOW_PRIORITY_FACTOR = 0.3
 
 /** Turns a deck bundle (meta + chapter files) into a ready-to-use deck. Invalid or duplicate cards are skipped. */
 export function buildDeck({ meta, chapters, practice = [] }: DeckBundle): Deck {
+  const topicWeight = (chapter: number) => meta.weights?.[String(chapter)] ?? 1
+  const weights = chapters.map((ch) => topicWeight(ch.chapter))
+  const maxWeight = Math.max(1, ...weights)
+  const hasHighYield = new Set(weights).size > 1
   const cards: Card[] = []
   const seen = new Set<string>()
   for (const ch of [...chapters].sort((a, b) => a.chapter - b.chapter)) {
@@ -14,8 +18,9 @@ export function buildDeck({ meta, chapters, practice = [] }: DeckBundle): Deck {
         continue
       }
       seen.add(c.id)
-      const weight = (meta.weights?.[String(ch.chapter)] ?? 1) * (c.priority === 'low' ? LOW_PRIORITY_FACTOR : 1)
-      cards.push({ ...c, tags: c.tags ?? [], topic: ch.topic, chapter: ch.chapter, weight })
+      const weight = topicWeight(ch.chapter) * (c.priority === 'low' ? LOW_PRIORITY_FACTOR : 1)
+      const highYield = topicWeight(ch.chapter) === maxWeight && c.priority !== 'low'
+      cards.push({ ...c, tags: c.tags ?? [], topic: ch.topic, chapter: ch.chapter, weight, highYield })
     }
   }
   const topics = [...new Set(cards.map((c) => c.topic))]
@@ -39,8 +44,9 @@ export function buildDeck({ meta, chapters, practice = [] }: DeckBundle): Deck {
       continue
     }
     seenQ.add(q.id)
-    questions.push({ ...q, topic, weight: meta.weights?.[String(q.chapter)] ?? 1 })
+    const weight = topicWeight(q.chapter)
+    questions.push({ ...q, topic, weight, highYield: weight === maxWeight })
   }
 
-  return { ...meta, cards, practice: questions, topics, topicGroups: topicGroups.filter((g) => g.topics.length) }
+  return { ...meta, hasHighYield, cards, practice: questions, topics, topicGroups: topicGroups.filter((g) => g.topics.length) }
 }

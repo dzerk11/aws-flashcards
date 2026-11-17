@@ -6,7 +6,7 @@ import { go } from '@/lib/router'
 import TopicGroups from '@/components/TopicGroups.vue'
 import DeckPicker from '@/components/DeckPicker.vue'
 import DeckProgress from '@/components/DeckProgress.vue'
-import { practiceScore } from '@/lib/practice'
+import { filterPractice, practiceScore } from '@/lib/practice'
 
 const pool = computed(() => filterCards(cards.value, progress.value, filter))
 const c = computed(() => {
@@ -65,7 +65,7 @@ const metrics = computed(() => [
 
 const practice = computed(() => {
   const all = deck.value?.practice ?? []
-  const qs = filter.topics.length ? all.filter((q) => filter.topics.includes(q.topic)) : all
+  const qs = filterPractice(all, filter)
   return { all: all.length, ...practiceScore(qs, progress.value.practice) }
 })
 const practiceSummary = computed(() => {
@@ -77,10 +77,12 @@ const practiceSummary = computed(() => {
 
 const topicsOpen = ref(false)
 
-const filtered = computed(() => filter.topics.length > 0 || filter.weakOnly)
+const filtered = computed(() => filter.topics.length > 0 || filter.weakOnly || filter.highYield)
+const highYieldTopics = computed(() => [...new Set(cards.value.filter((c) => c.highYield).map((c) => c.topic))])
 const scope = computed(() => {
   const parts: string[] = []
   parts.push(filter.topics.length ? `${filter.topics.length} topic${filter.topics.length === 1 ? '' : 's'}` : 'All topics')
+  if (filter.highYield) parts.push('high-yield')
   if (filter.weakOnly) parts.push('weak cards')
   return parts.join(' · ')
 })
@@ -93,6 +95,7 @@ const topicSummary = computed(() => {
 function resetFilters() {
   filter.topics.splice(0)
   filter.weakOnly = false
+  filter.highYield = false
 }
 </script>
 
@@ -170,7 +173,14 @@ function resetFilters() {
             <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </template>
-        <h2 class="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-2" :class="practice.all ? 'mt-3' : ''">Filters</h2>
+        <button class="tile flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:brightness-[.98]" @click="go('browse')">
+          <span class="min-w-0">
+            <span class="block font-medium">Browse cards</span>
+            <span class="block text-[13px] text-ink-2">Read every card by topic, with answers</span>
+          </span>
+          <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 class="mt-3 px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-2">Filters</h2>
         <div class="tile divide-y divide-line">
           <button class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left" @click="topicsOpen = true">
             <span class="min-w-0">
@@ -182,6 +192,15 @@ function resetFilters() {
               <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
           </button>
+          <label v-if="deck?.hasHighYield" class="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+            <span class="min-w-0">
+              <span class="block font-medium">High-yield topics</span>
+              <span class="block text-[13px] text-ink-2" :title="highYieldTopics.join(', ')">
+                The {{ highYieldTopics.length }} most-tested topics, without low-priority cards
+              </span>
+            </span>
+            <input v-model="filter.highYield" type="checkbox" class="switch" />
+          </label>
           <label class="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
             <span>
               <span class="block font-medium">Weak cards</span>
@@ -191,7 +210,7 @@ function resetFilters() {
           </label>
         </div>
         <p class="hidden px-1 text-[12px] text-ink-3 sm:block">
-          <span class="kbd">Space</span> reveal · <span class="kbd">←</span> didn't know ·
+          <span class="kbd">Space</span> flip · <span class="kbd">←</span> didn't know ·
           <span class="kbd">→</span> knew it · <span class="kbd">U</span> undo · <span class="kbd">G</span> source page
         </p>
       </section>
@@ -201,35 +220,3 @@ function resetFilters() {
     <DeckPicker :open="decksOpen" @close="decksOpen = false" />
   </div>
 </template>
-
-<style scoped>
-.switch {
-  appearance: none;
-  position: relative;
-  width: 51px;
-  height: 31px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
-  transition: background 0.2s;
-  cursor: pointer;
-}
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
-  transition: transform 0.2s;
-}
-.switch:checked {
-  background: var(--good);
-}
-.switch:checked::after {
-  transform: translateX(20px);
-}
-</style>

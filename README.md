@@ -32,11 +32,13 @@ Due cards come first (most overdue first), then new cards picked at random, weig
 
 **Exam practice** (Home → *Scenario questions*): exam-style questions, each a short scenario with 4–5 options and one or two right answers ("Select TWO"). Options are shuffled. After *Check answer*, every option says why it's right or wrong, with a button for the guide page. Unanswered questions come first, then the ones you missed last time, weighted by topic like the cards; the topic filter applies. Keys: `1`–`5` choose, `Enter` check / next, `G` guide page. Practice results are stored with your progress but kept apart from card stats.
 
-**Filters** (Home): *Topics* (opens a picker, grouped if the deck defines groups) and *Weak cards* (missed at least as often as known). **Change deck** appears once there is more than one deck.
+**Browse cards** (Home): every card of a topic as a list, with answers (switch them off to quiz yourself), your status on each (not seen, learning, mastered, weak), and a search across all topics. Tap a card for its Why and its guide page.
+
+**Filters** (Home): *Topics* (opens a picker, grouped if the deck defines groups), *High-yield topics* (only the deck's highest-weight topics, without low-priority cards; it also applies to practice questions) and *Weak cards* (missed at least as often as known). **Change deck** appears once there is more than one deck.
 
 **On the flipped card:** the answer, a short **Why** (the reasoning, and how the exam tests it), and a button with the page it comes from (for example *Guide p.17*). The button opens that page of the study guide in a popup, with arrows for the neighbouring pages and tap to zoom.
 
-**Keys:** `Space` reveal · `←`/`J` didn't know · `→`/`K` knew it · `U` undo · `G` source page · `Esc` home. On a phone, swipe the revealed card right or left.
+**Keys:** `Space` flip (both ways; tapping the card also flips it) · `←`/`J` didn't know · `→`/`K` knew it · `U` undo · `G` source page · `Esc` home. On a phone, swipe the revealed card right or left.
 
 ## Your progress
 

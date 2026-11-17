@@ -33,4 +33,16 @@ describe('buildDeck', () => {
   it('without groups puts every topic in one list', () => {
     expect(buildDeck({ meta: { id: 'd', name: 'D' }, chapters }).topicGroups).toEqual([{ name: 'Topics', topics: ['A', 'B', 'C'] }])
   })
+
+  it('marks the top-weight topics as high-yield, without low-priority cards', () => {
+    const ch = [
+      { chapter: 1, topic: 'A', cards: [{ id: 'a1', front: 'q', back: 'a', tags: [] }, { id: 'a2', front: 'q2', back: 'a', tags: [], priority: 'low' as const }] },
+      { chapter: 2, topic: 'B', cards: [{ id: 'b1', front: 'q', back: 'a', tags: [] }] },
+    ]
+    const d = buildDeck({ meta: { id: 'd', name: 'D', weights: { '1': 3, '2': 1 } }, chapters: ch })
+    expect(d.hasHighYield).toBe(true)
+    expect(d.cards.filter((c) => c.highYield).map((c) => c.id)).toEqual(['a1'])
+    // Without weights every topic is equal, so the filter is hidden.
+    expect(buildDeck({ meta: { id: 'd', name: 'D' }, chapters: ch }).hasHighYield).toBe(false)
+  })
 })

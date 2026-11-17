@@ -98,7 +98,7 @@ function onKey(e: KeyboardEvent) {
   }
   if (k === ' ' || k === 'enter') {
     e.preventDefault()
-    if (current.value && !flipped.value) flipped.value = true
+    if (current.value) flipped.value = !flipped.value
   } else if (k === 'arrowleft' || k === 'j') answer(false)
   else if (k === 'arrowright' || k === 'k') answer(true)
   else if (k === 'u' || k === 'backspace') undo()
@@ -138,7 +138,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
         :flipped="flipped"
         :source-page="page"
         @source="sourceOpen = true"
-        @flip="flipped = true"
+        @flip="flipped = !flipped"
         @answer="answer"
       />
 

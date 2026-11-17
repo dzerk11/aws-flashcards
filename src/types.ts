@@ -14,13 +14,15 @@ export interface Card {
   priority?: 'low'
   /** Relative chance of being picked as a new or random card (topic weight × priority). */
   weight: number
+  /** In one of the deck's most-tested topics (highest weight) and not low priority. */
+  highYield: boolean
 }
 
 /** One chapter file: src/data/decks/<deck>/NN-topic.json */
 export interface ChapterFile {
   chapter: number
   topic: string
-  cards: Omit<Card, 'topic' | 'chapter' | 'weight'>[]
+  cards: Omit<Card, 'topic' | 'chapter' | 'weight' | 'highYield'>[]
 }
 
 /** src/data/decks/<deck>/deck.json */
@@ -65,6 +67,8 @@ export interface PracticeQuestion extends PracticeQuestionData {
   topic: string
   /** Relative chance of being picked, from the chapter's exam weight. */
   weight: number
+  /** In one of the deck's most-tested topics (highest weight). */
+  highYield: boolean
 }
 
 /** What the API (or the local loader) returns for each deck. */
@@ -80,6 +84,8 @@ export interface TopicGroup {
 }
 
 export interface Deck extends DeckMeta {
+  /** True when the deck's topics have different weights, so the high-yield filter means something. */
+  hasHighYield: boolean
   cards: Card[]
   practice: PracticeQuestion[]
   topics: string[]
@@ -126,6 +132,8 @@ export interface Progress {
 export interface Filter {
   topics: string[]
   weakOnly: boolean
+  /** Only the deck's most-tested topics (highest weight), without low-priority cards. */
+  highYield: boolean
 }
 
 export type Mode = 'srs' | 'random'

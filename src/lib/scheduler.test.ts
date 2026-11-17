@@ -8,7 +8,7 @@ import {
 const NOW = new Date(2026, 10, 14, 10, 0, 0).getTime()
 
 function card(id: string, extra: Partial<Card> = {}): Card {
-  return { id, topic: 'S3', chapter: 6, front: id, back: id, tags: [], weight: 1, ...extra }
+  return { id, topic: 'S3', chapter: 6, front: id, back: id, tags: [], weight: 1, highYield: true, ...extra }
 }
 
 describe('answer', () => {
@@ -128,8 +128,8 @@ describe('filters, counts, streak', () => {
     const cards = [card('a', { tags: ['numbers'] }), card('b', { topic: 'VPC' }), card('c')]
     let p = emptyProgress()
     p = record(p, 'c', false, NOW, 'srs')
-    expect(filterCards(cards, p, { topics: ['VPC'], weakOnly: false }).map((c) => c.id)).toEqual(['b'])
-    expect(filterCards(cards, p, { topics: [], weakOnly: true }).map((c) => c.id)).toEqual(['c'])
+    expect(filterCards(cards, p, { topics: ['VPC'], weakOnly: false, highYield: false }).map((c) => c.id)).toEqual(['b'])
+    expect(filterCards(cards, p, { topics: [], weakOnly: true, highYield: false }).map((c) => c.id)).toEqual(['c'])
   })
 
   it('counts due / new / learning / mastered', () => {

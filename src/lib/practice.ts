@@ -1,5 +1,10 @@
-import type { PracticeQuestion, PracticeState } from '@/types'
+import type { Filter, PracticeQuestion, PracticeState } from '@/types'
 import { pickWeighted } from './scheduler'
+
+/** Practice questions matching the topic and high-yield filters (weak cards don't apply to questions). */
+export function filterPractice(questions: PracticeQuestion[], f: Filter): PracticeQuestion[] {
+  return questions.filter((q) => (!f.topics.length || f.topics.includes(q.topic)) && (!f.highYield || q.highYield))
+}
 
 /**
  * Next practice question: never-answered ones first, then ones whose last attempt was wrong,

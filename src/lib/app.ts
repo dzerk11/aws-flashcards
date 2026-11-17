@@ -156,9 +156,9 @@ const FILTER_KEY = 'flashcards:filter'
 function loadFilter(): Filter {
   try {
     const f = JSON.parse(readLocal(FILTER_KEY) ?? '')
-    return { topics: f.topics ?? [], weakOnly: !!f.weakOnly }
+    return { topics: f.topics ?? [], weakOnly: !!f.weakOnly, highYield: !!f.highYield }
   } catch {
-    return { topics: [], weakOnly: false }
+    return { topics: [], weakOnly: false, highYield: false }
   }
 }
 
