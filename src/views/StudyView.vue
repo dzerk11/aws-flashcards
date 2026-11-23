@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Card, Mode } from '@/types'
-import { answerCard, cards, deck, filter, now, progress, tick, undoAnswer, type UndoEntry } from '@/lib/app'
+import { answerCard, cards, deck, filter, masteredStep, now, prefs, progress, tick, undoAnswer, type UndoEntry } from '@/lib/app'
 import { sourcePage } from '@/lib/source'
 import { counts, filterCards, nextAhead, nextRandom, nextSrs } from '@/lib/scheduler'
 import { go } from '@/lib/router'
 import FlashCard from '@/components/FlashCard.vue'
 import DeckProgress from '@/components/DeckProgress.vue'
 import SourceSheet from '@/components/SourceSheet.vue'
+import VocabCard from '@/components/VocabCard.vue'
+import FlagSheet from '@/components/FlagSheet.vue'
 
 const props = defineProps<{ mode: Mode }>()
 
@@ -19,6 +21,10 @@ const nextDueAt = ref<number | null>(null)
 const recent: string[] = []
 const done = ref(0)
 const sourceOpen = ref(false)
+const flagOpen = ref(false)
+const vocab = computed(() => deck.value?.kind === 'vocab')
+const vocabCard = ref<InstanceType<typeof VocabCard>>()
+const flagged = computed(() => !!(current.value && progress.value.flags?.[current.value.id]?.on))
 const page = computed(() => (current.value ? sourcePage(current.value, deck.value) : null))
 let undoStack: { entry: UndoEntry; card: Card; knew: boolean }[] = []
 
@@ -71,7 +77,7 @@ function startAhead() {
 
 const remaining = computed(() => {
   void tick.value
-  const c = counts(pool.value, progress.value, now())
+  const c = counts(pool.value, progress.value, now(), masteredStep.value)
   return { due: c.due, fresh: c.fresh }
 })
 const waitLabel = computed(() => {
@@ -90,8 +96,13 @@ watch(tick, () => {
 })
 
 function onKey(e: KeyboardEvent) {
-  if (e.metaKey || e.ctrlKey || e.altKey || sourceOpen.value) return
+  if (e.metaKey || e.ctrlKey || e.altKey || sourceOpen.value || flagOpen.value) return
   const k = e.key.toLowerCase()
+  if (vocab.value && current.value) {
+    if (k === 's') return e.shiftKey ? vocabCard.value?.sayDefinition() : vocabCard.value?.sayWord()
+    if (k === 'h' && !flipped.value) return vocabCard.value?.toggleHint()
+    if (k === 'f' && flipped.value) return void (flagOpen.value = true)
+  }
   if (k === 'g' && flipped.value && page.value) {
     sourceOpen.value = true
     return
@@ -114,9 +125,9 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 
 <template>
   <div class="mx-auto flex w-full max-w-4xl flex-1 flex-col lg:pt-6">
-    <div class="mb-4 flex items-center justify-between pt-2 text-[13px] text-ink-2">
-      <button class="flex items-center gap-1 font-medium text-accent" @click="go('home')">
-        <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.5 4.5 7 10l5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="mb-3 flex h-11 items-center justify-between gap-3 pt-1 text-[14px] text-ink-2">
+      <button class="btn-plain btn-sm -ml-2 pl-1.5" @click="go('home')">
+        <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.5 4.5 7 10l5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Done
       </button>
       <span class="font-medium">
@@ -128,10 +139,24 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
       </span>
     </div>
 
-    <DeckProgress class="mb-6" />
+    <DeckProgress class="mb-5" compact />
 
     <template v-if="current">
+      <VocabCard
+        v-if="vocab"
+        ref="vocabCard"
+        :key="`v-${current.id}`"
+        :card="current"
+        :state="progress.cards[current.id]"
+        :flipped="flipped"
+        :direction="prefs.direction"
+        :flagged="flagged"
+        @flag="flagOpen = true"
+        @flip="flipped = !flipped"
+        @answer="answer"
+      />
       <FlashCard
+        v-else
         :key="current.id"
         :card="current"
         :state="progress.cards[current.id]"
@@ -144,18 +169,26 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 
       <div class="mt-6 grid grid-cols-2 gap-3">
         <template v-if="flipped">
-          <button class="btn h-14 bg-bad/12 text-bad hover:bg-bad/18" @click="answer(false)">
-            Didn't know <span class="kbd hidden border-bad/30 text-bad/80 sm:inline">←</span>
+          <button class="btn-bad btn-lg" @click="answer(false)">
+            Didn't know <span class="kbd hidden border-bad/30 text-bad-ink/80 sm:inline">←</span>
           </button>
-          <button class="btn h-14 bg-good/14 text-good hover:bg-good/20" @click="answer(true)">
-            Knew it <span class="kbd hidden border-good/30 text-good/80 sm:inline">→</span>
+          <button class="btn-good btn-lg" @click="answer(true)">
+            Knew it <span class="kbd hidden border-good/30 text-good-ink/80 sm:inline">→</span>
           </button>
         </template>
-        <button v-else class="btn-primary col-span-2 h-14" @click="flipped = true">Show answer</button>
+        <button v-else class="btn-primary btn-lg col-span-2" @click="flipped = true">Show answer <span class="kbd hidden border-white/40 text-white/80 sm:inline">Space</span></button>
       </div>
 
-      <div class="mt-5 flex items-center justify-end text-[13px] text-ink-3">
-        <button v-if="done" class="hover:text-ink-2" @click="undo">Undo <span class="kbd">U</span></button>
+      <div class="mt-5 flex items-center justify-between gap-4 text-[13px] text-ink-3">
+        <p class="hidden min-w-0 sm:block">
+          <span class="kbd">Space</span> flip · <span class="kbd">←</span> didn't know · <span class="kbd">→</span> knew it
+          <template v-if="vocab"> · <span class="kbd">S</span> say · <span class="kbd">H</span> hint · <span class="kbd">F</span> flag</template>
+          <template v-else-if="page"> · <span class="kbd">G</span> source page</template>
+        </p>
+        <button v-if="done" class="btn-ghost btn-xs ml-auto" @click="undo">
+          <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5 4 8.5 7.5 12"/><path d="M4.5 8.5H12a4 4 0 0 1 0 8h-2"/></svg>
+          Undo <span class="kbd hidden sm:inline">U</span>
+        </button>
       </div>
       <p class="mt-2 text-center text-[12px] text-ink-3 sm:hidden">
         On a phone: swipe the revealed card right if you knew it, left if you didn't.
@@ -177,5 +210,6 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
     </div>
 
     <SourceSheet :open="sourceOpen" :page="page" @close="sourceOpen = false" />
+    <FlagSheet :open="flagOpen" :card="current" @close="flagOpen = false" />
   </div>
 </template>
