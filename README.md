@@ -1,6 +1,10 @@
 # Flashcards
 
-A private flashcard app with spaced repetition and a random mode, for anything you're learning. Each subject is a **deck** with its own topics, progress and stats. The first deck is AWS Solutions Architect – Associate (SAA-C03): 524 cards and 120 exam-style practice questions built from the SAA-C03 Study Guide (slides v49, checked against the exam guide).
+A private flashcard app with spaced repetition and a random mode, for anything you're learning. Each subject is a **deck** with its own topics, progress and stats:
+
+- **AWS Solutions Architect – Associate** (SAA-C03): 524 cards and 120 exam-style practice questions built from the SAA-C03 Study Guide (slides v49, checked against the exam guide).
+- **English** (towards C1, American English): 740 words imported from WordTheme, by urgency (Core, High, Medium, Low, Passive), with definitions, Italian translations, notes, examples, General American IPA and tags.
+- **French** (A1 → B2): 840 words imported from WordTheme, by level, with Italian translations, notes and examples.
 
 Live at **https://flashcards.zattra.dev**, behind Google sign-in. Only the emails on the allowlist can get in.
 
@@ -32,19 +36,33 @@ Due cards come first (most overdue first), then new cards picked at random, weig
 
 **Exam practice** (Home → *Scenario questions*): exam-style questions, each a short scenario with 4–5 options and one or two right answers ("Select TWO"). Options are shuffled. After *Check answer*, every option says why it's right or wrong, with a button for the guide page. Unanswered questions come first, then the ones you missed last time, weighted by topic like the cards; the topic filter applies. Keys: `1`–`5` choose, `Enter` check / next, `G` guide page. Practice results are stored with your progress but kept apart from card stats.
 
-**Browse cards** (Home): every card of a topic as a list, with answers (switch them off to quiz yourself), your status on each (not seen, learning, mastered, weak), and a search across all topics. Tap a card for its Why and its guide page.
+**Browse** (header, or the tab bar on a phone): every card of a topic, or *All*, as a list, with answers (switch them off to quiz yourself), your status on each (not seen, learning, mastered, weak), and a search across all topics. *Tags* narrows the list to cards with any of the picked tags (kept per deck, separate from the study filters); topic counts follow it. Tap a card for its Why and its guide page.
 
-**Filters** (Home): *Topics* (opens a picker, grouped if the deck defines groups), *High-yield topics* (only the deck's highest-weight topics, without low-priority cards; it also applies to practice questions) and *Weak cards* (missed at least as often as known). **Change deck** appears once there is more than one deck.
+**Filters** (Home → Focus on): *Topics* / *Levels* (a picker, grouped if the deck defines groups; for AWS it also holds the *High-yield topics only* switch: the highest-weight topics without low-priority cards, also applied to practice questions), *Tags*, and *Only weak cards* (missed at least as often as known). The **deck menu** (top left: the deck's icon and name) switches decks; each keeps its own progress. **Study / Browse / Stats** are in the header, and in a tab bar at the bottom on a phone.
 
 **On the flipped card:** the answer, a short **Why** (the reasoning, and how the exam tests it), and a button with the page it comes from (for example *Guide p.17*). The button opens that page of the study guide in a popup, with arrows for the neighbouring pages and tap to zoom.
 
 **Keys:** `Space` flip (both ways; tapping the card also flips it) · `←`/`J` didn't know · `→`/`K` knew it · `U` undo · `G` source page · `Esc` home. On a phone, swipe the revealed card right or left.
 
+**On every card:** a meter with one segment per step of the deck's review ladder (red when it's at step 0 or weak, orange while learning, green once mastered), and below it how often you've seen it, right/wrong, and when it's next due.
+
+### Vocabulary decks (English, French)
+
+Decks with `"kind": "vocab"` in `deck.json` study words:
+
+- **Direction** (Home → Card → Show first): *Translation → word* (the Italian first, as in WordTheme: say the word, use it in a sentence, then turn) or *Word → meaning*. The English description is never the cue; it's on the back. *Definition → word* exists only for a deck with descriptions and no translations. Words in the definition shown on the front are blanked out, since many definitions mention the word.
+- **Voice and display** (Home → Card): *Italian translation* (off by default for English via `"showTranslation": false` in deck.json; always shown in French, where it is the meaning), *Say the word when the card turns*, speed and voice. *Hint* (`H`) shows an example with the word blanked. The back shows the word, translation, definition and one example; *More* opens the other examples and the notes, and stays open for the next cards until you close it.
+- **Listening**: the word is said when the card turns, and every text in the deck's language has a 🔊 to play it again: the word, the definition and each example. It uses the device's own voices (Google's on Android), chosen in Voice and display. English is read with an American (en-US) voice. Keys: `S` the word, `Shift+S` the definition.
+- **Flag** (`F`, on the back of the card or in Browse): marks a card to fix later (bad description, wrong translation…) with an optional note. It doesn't affect scheduling. *Browse → Flagged* lists them across topics, and *Copy flagged* copies them as JSON to paste to Claude for fixing.
+- **Tags** (Home → Tags): study only, say, phrasal verbs, work words, false friends or a hard American sound (`th`, flap t, /æ ʌ ɑ/…). Cards with any picked tag are included. Together with the levels (Home → Levels: tick Core and High for the C1 essentials), these are the study "modes".
+- **Words with slots**: `[something]` / `[somebody]` show without brackets in a light italic. Verb forms have a colour of their own, always the same: *doing* teal, *to do* violet (`src/lib/headword.ts`). Cards with a verb pattern carry the `ing-form` / `to-infinitive` tags (Tags → Verb pattern), set by the importer from the word and its "Pattern: … + -ing" notes, and show a matching *+ -ing* / *+ to do* label on the back.
+- **Review ladder**: 10 min after a miss, then 1 day → 3 days → 1 week → 2 weeks → 1 month → 3 months; mastered from 2 weeks. A miss on a word at 1 week or more only drops it two steps (it comes back in 10 minutes, then resumes from there), so one slip doesn't throw away months.
+
 ## Your progress
 
 On the live site **the server is the only copy of your progress** (DynamoDB). The browser never keeps its own copy, so devices can't drift apart:
 
-- Each answer is sent as a small operation (`answer`, `undo`, `practice` or `reset`, each with a unique ID) to `POST /api/progress/{deck}/ops`. The server applies it and returns the new progress, which the app shows.
+- Each answer is sent as a small operation (`answer`, `undo`, `practice`, `flag` or `reset`, each with a unique ID) to `POST /api/progress/{deck}/ops`. The server applies it and returns the new progress, which the app shows.
 - Answers that haven't reached the server yet wait in a small **outbox** in the browser (`flashcards:outbox:<deck>`). They're resent automatically (on focus, when back online, every 30 s) and removed once the server confirms them. The server ignores operation IDs it has already applied, so resending is always safe.
 - Answers from several devices add up: the newest answer per card wins, and the day counts include every answer once.
 - The header shows **Saved**, **Saving…** or **N not saved**; click it to retry.
@@ -57,18 +75,22 @@ Each deck is a folder in `src/data/decks/<deck-id>/`:
 
 ```
 src/data/decks/french/
-  deck.json          { "id": "french", "name": "French", "subtitle": "B1 vocabulary" }
+  deck.json          { "id": "french", "name": "French" }
   01-greetings.json  one file per chapter/topic
   02-food.json
 ```
 
 `deck.json` fields:
 - `id` (must match the folder name) and `name` are required.
-- `subtitle` is optional.
 - `examDate` (for example `"2026-11-20T09:00:00"`) shows a countdown on the home screen.
 - `groups` (`[{ "name": "...", "chapters": [1, 3] }]`) groups topics in the picker.
 - `source` (`{ "label": "Guide", "pages": 151 }`) names the document cards cite as `"src": "Guide p.17"`, so the flipped card can show that page (see *Source pages* below).
 - `weights` (`{ "1": 3, "13": 1 }`, by chapter number, default 1) says how often a topic shows up in the exam. New cards in Study, and all cards in Random, are picked in proportion to their weight, so high-yield topics come first while the rest still appear. Cards due for review are never affected.
+- `highYield` (`{ "label": "…", "minWeight": 4 }`) names the high-yield filter and makes it cover every chapter with at least that weight (by default only the top weight). It's a switch in the Topics sheet, and only for decks that aren't vocabulary: those pick their levels directly.
+- `schedule` (`{ "againMinutes": 10, "days": [1, 3, 7, 14, 30, 90], "masteredStep": 4, "lapse": { "fromStep": 3, "back": 2 } }`) sets the review ladder; without it the deck uses 1 h → 1 day → 3 days.
+- `tags` (`[{ "id": "phrasal-verb", "label": "Phrasal verbs", "group": "Type" }]`) lists the tags cards may use, for the Tags filter; `deck:check` rejects others.
+- `badge` (up to 3 letters, e.g. `"EN"`) and `hue` (0–360) give the deck its icon in the deck menu.
+- `kind: "vocab"`, `lang` (`"en-US"`, used for speech) and `defaultDirection` make it a vocabulary deck. Its cards can also have `definition`, `translation`, `notes` (list), `examples` (list) and `ipa` (`"/ˈbælkəni/"`); `front` is the word and `back` the definition (or the translation when there is none).
 
 A chapter file:
 
@@ -95,6 +117,15 @@ Practice questions live in `src/data/decks/<deck-id>/practice/*.json`:
 
 `"priority": "low"` marks a card that's rarely worth drilling: it's picked 70% less often. Card `id`s must be unique within a deck and must not change, because progress is keyed by them. Run `npm run deck:check` after editing: it validates every deck (schema, unique IDs, duplicate questions, groups) and prints the counts. Then `npm run deploy`.
 
+### Importing from WordTheme
+
+```bash
+node scripts/import-wordtheme.mjs ~/Downloads/English_….wt --deck english [--extras extras.json]
+node scripts/import-wordtheme.mjs ~/Downloads/French_….wt --deck french
+```
+
+While importing, labels and hints are taken out of the text: register labels in the word become tags (`fed up (inf)` → `fed up` + Informal), French genders become a small label next to the word (`l'assiette (f)`), sense glosses and the grammar hints at the end of translations are dropped (`(postpone)`, `(verbo frasale)`), and so are sense numbers like `(1)`. Optional parts of a phrase stay (`follow up (on [something])`). The script rewrites the deck's chapter files (`deck.json` stays as it is) and writes `imports/<deck>-progress.json` (git-ignored). Load that file once with **Stats → Import** while the deck is selected. How the export is read is set per deck in `scripts/wordtheme.mjs`. English chapters come from the urgency tags; the new/old themes are ignored. French chapters come from the level themes, and its WordTheme tags become topic tags. WordTheme scores become ladder steps: 44+ → 1 month, 30+ → 2 weeks (mastered), 15+ → 3 days, 1+ → 1 day, negative → weak. Overdue words are spread over the next week. `--extras` adds `ipa` and `tags` per card id. On a re-import, the `ipa` and `tags` already in the chapter files are kept.
+
 ### Source pages
 
 The pages of a deck's source PDF are images in a **private** bucket, never in the app bundle or in git:
@@ -115,7 +146,7 @@ Browser ── https://flashcards.zattra.dev ── CloudFront ─┬─ /*     
                                                                        └─ Lambda flashcards-api
                                                                              ├─ GET /api/decks          (cards bundled in the Lambda)
                                                                              ├─ GET /api/progress/{deck}         → DynamoDB flashcards-progress
-                                                                             ├─ POST /api/progress/{deck}/ops    (answers, undo, practice, reset)
+                                                                             ├─ POST /api/progress/{deck}/ops    (answers, undo, practice, flags, reset)
                                                                              ├─ PUT /api/progress/{deck}         (merge: import / migration)
                                                                              └─ GET /api/source/{deck}/{page}    → S3 (private): source page images
 Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
@@ -131,7 +162,7 @@ Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server (no sign-in, local decks) |
-| `npm test` | Unit tests (Vitest for the app, `node --test` for the API logic) |
+| `npm test` | Unit tests (Vitest for the app, `node --test` for the API logic and the WordTheme importer) |
 | `npm run deck:check` | Validate the decks |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run deploy` | Deploy everything: stack, API code + decks, web app, cache invalidation |
@@ -141,3 +172,12 @@ Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
 ## Costs and upkeep
 
 At personal scale it costs close to nothing: everything is pay-per-request and inside the free tiers, and the hosted zone and certificate are shared with nestboard. Every couple of years AWS deprecates the Lambda Node.js runtime; bump `Runtime` in the template and redeploy. To remove everything: `aws cloudformation delete-stack --stack-name flashcards`. Empty the bucket first. The progress table is kept on purpose (`DeletionPolicy: Retain`).
+
+## UI building blocks
+
+`src/style.css` defines one family of clickable elements; use these instead of one-off classes:
+
+- Buttons: `btn-primary`, `btn-soft`, `btn-ghost`, `btn-plain` (accent text), `btn-tinted`, `btn-good`, `btn-bad`. Sizes: `btn-lg` (56px, the main action), default (44px), `btn-sm` (36px), `btn-xs` (30px). `btn-icon` makes it round and icon-only.
+- `chip` (a filter toggle, on with `aria-pressed="true"`), `segmented` + `segment` (on with `aria-pressed` or `aria-current="page"`).
+- Lists: `section-label`, then `list-group` holding `list-row` / `list-row-btn` rows, with a `row-icon`.
+- `popover` + `menu-item` for menus, `pill` for labels that aren't clickable.
