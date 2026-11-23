@@ -1,14 +1,26 @@
-import type { Card, CardState, Filter, Mode, Progress } from '@/types'
+import type { Card, CardState, Filter, Mode, Progress, Schedule, ScheduleConfig } from '@/types'
 
 export const MINUTE = 60_000
 export const HOUR = 60 * MINUTE
 export const DAY = 24 * HOUR
 
-/** Delay after "Didn't know". */
-export const AGAIN_DELAY = 10 * MINUTE
-/** Delay after "Knew it", indexed by the card's current step. */
-export const KNEW_DELAYS = [HOUR, DAY, 3 * DAY]
-export const MASTERED_STEP = 3
+/** The exam-cramming ladder (AWS deck): 10 min after a miss, then 1 h → 1 day → 3 days, mastered at step 3. */
+export const DEFAULT_SCHEDULE: Schedule = { again: 10 * MINUTE, delays: [HOUR, DAY, 3 * DAY], masteredStep: 3 }
+
+/** Turns a deck.json "schedule" (minutes and days) into one in milliseconds. */
+export function toSchedule(c: ScheduleConfig | undefined): Schedule {
+  if (!c) return DEFAULT_SCHEDULE
+  return {
+    again: c.againMinutes * MINUTE,
+    delays: c.days.map((d) => d * DAY),
+    masteredStep: c.masteredStep,
+    ...(c.lapse ? { lapse: c.lapse } : {}),
+  }
+}
+
+export function isMastered(s: CardState | undefined, schedule: Schedule = DEFAULT_SCHEDULE): boolean {
+  return !!s && s.step >= schedule.masteredStep
+}
 
 export function emptyProgress(): Progress {
   return { version: 1, cards: {}, days: {} }
@@ -23,12 +35,20 @@ export function dayKey(ts: number): string {
 
 /**
  * Next state of a card after an answer.
- * - Didn't know: back to step 0, due in 10 min (both modes).
- * - Knew it (SRS): 1 h → 1 day → 3 days, then stays at 3 days.
+ * - Didn't know: due again after `schedule.again` (both modes). The card goes back to step 0, or, with a
+ *   soft lapse, only `lapse.back` steps when it had reached `lapse.fromStep`.
+ * - Knew it (SRS): the delay for the card's current step (for the default ladder 1 h → 1 day → 3 days),
+ *   then one step up; the last delay repeats.
  * - Knew it (random): counts only, unless the card was never scheduled,
  *   in which case it is treated like an SRS answer.
  */
-export function answer(prev: CardState | undefined, knew: boolean, now: number, mode: Mode = 'srs'): CardState {
+export function answer(
+  prev: CardState | undefined,
+  knew: boolean,
+  now: number,
+  mode: Mode = 'srs',
+  schedule: Schedule = DEFAULT_SCHEDULE,
+): CardState {
   const s: CardState = prev
     ? { ...prev }
     : { step: 0, dueAt: 0, seen: 0, right: 0, wrong: 0, lastAt: 0, firstAt: now }
@@ -36,25 +56,34 @@ export function answer(prev: CardState | undefined, knew: boolean, now: number, 
   s.lastAt = now
   if (!knew) {
     s.wrong += 1
-    s.step = 0
-    s.dueAt = now + AGAIN_DELAY
+    const lapse = schedule.lapse
+    s.step = lapse && s.step >= lapse.fromStep ? Math.max(0, s.step - lapse.back) : 0
+    s.dueAt = now + schedule.again
     return s
   }
   s.right += 1
   if (mode === 'random' && prev && prev.dueAt > 0) return s
-  const delay = KNEW_DELAYS[Math.min(s.step, KNEW_DELAYS.length - 1)]
-  s.step = Math.min(s.step + 1, MASTERED_STEP)
+  const { delays } = schedule
+  const delay = delays[Math.min(s.step, delays.length - 1)]
+  s.step = Math.min(s.step + 1, delays.length)
   s.dueAt = now + delay
   return s
 }
 
 /** Applies an answer to the whole progress object (card state + daily stats). */
-export function record(p: Progress, cardId: string, knew: boolean, now: number, mode: Mode): Progress {
+export function record(
+  p: Progress,
+  cardId: string,
+  knew: boolean,
+  now: number,
+  mode: Mode,
+  schedule: Schedule = DEFAULT_SCHEDULE,
+): Progress {
   const key = dayKey(now)
   const day = p.days[key] ?? { right: 0, wrong: 0 }
   return {
     ...p,
-    cards: { ...p.cards, [cardId]: answer(p.cards[cardId], knew, now, mode) },
+    cards: { ...p.cards, [cardId]: answer(p.cards[cardId], knew, now, mode, schedule) },
     days: { ...p.days, [key]: knew ? { ...day, right: day.right + 1 } : { ...day, wrong: day.wrong + 1 } },
   }
 }
@@ -101,6 +130,7 @@ export function matches(card: Card, state: CardState | undefined, f: Filter): bo
   if (f.topics.length && !f.topics.includes(card.topic)) return false
   if (f.weakOnly && !isWeak(state)) return false
   if (f.highYield && !card.highYield) return false
+  if (f.tags?.length && !f.tags.some((t) => card.tags.includes(t))) return false
   return true
 }
 
@@ -116,14 +146,14 @@ export interface Counts {
   mastered: number
 }
 
-export function counts(cards: Card[], p: Progress, now: number): Counts {
+export function counts(cards: Card[], p: Progress, now: number, masteredStep = DEFAULT_SCHEDULE.masteredStep): Counts {
   const c: Counts = { total: cards.length, due: 0, fresh: 0, learning: 0, mastered: 0 }
   for (const card of cards) {
     const s = p.cards[card.id]
     if (!s) c.fresh++
     else {
       if (s.dueAt <= now) c.due++
-      if (s.step >= MASTERED_STEP) c.mastered++
+      if (s.step >= masteredStep) c.mastered++
       else c.learning++
     }
   }

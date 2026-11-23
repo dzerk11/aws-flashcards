@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Progress } from '@/types'
 import {
-  AGAIN_DELAY, DAY, HOUR, MASTERED_STEP, answer, counts, emptyProgress, filterCards,
-  newCardPace, nextAhead, nextRandom, nextSrs, pickWeighted, record, streak,
+  DAY, DEFAULT_SCHEDULE, HOUR, MINUTE, answer, counts, emptyProgress, filterCards,
+  newCardPace, nextAhead, nextRandom, nextSrs, pickWeighted, record, streak, toSchedule,
 } from './scheduler'
+
+const AGAIN_DELAY = DEFAULT_SCHEDULE.again
+const MASTERED_STEP = DEFAULT_SCHEDULE.masteredStep
 
 const NOW = new Date(2026, 10, 14, 10, 0, 0).getTime()
 
@@ -198,5 +201,42 @@ describe('newCardPace', () => {
   it('puts everything on today once the target day has passed', () => {
     const cards = Array.from({ length: 7 }, (_, i) => card(`c${i}`))
     expect(newCardPace(cards, emptyProgress(), exam - 6 * HOUR, exam).perDay).toBe(7)
+  })
+})
+
+describe('vocabulary ladder (deck.json schedule)', () => {
+  const vocab = toSchedule({ againMinutes: 10, days: [1, 3, 7, 14, 30, 90], masteredStep: 4, lapse: { fromStep: 3, back: 2 } })
+
+  it('climbs 1 d → 3 d → 1 w → 2 w → 1 mo → 3 mo, then repeats 3 months', () => {
+    let s = answer(undefined, true, NOW, 'srs', vocab)
+    const got = [s.dueAt - NOW]
+    for (let i = 0; i < 6; i++) {
+      s = answer(s, true, NOW, 'srs', vocab)
+      got.push(s.dueAt - NOW)
+    }
+    expect(got.map((ms) => ms / DAY)).toEqual([1, 3, 7, 14, 30, 90, 90])
+    expect(s.step).toBe(6)
+  })
+
+  it('a miss at 1 week or more drops two steps; below that it resets', () => {
+    const at = (step: number) => ({ step, dueAt: NOW, seen: 5, right: 5, wrong: 0, lastAt: NOW - DAY })
+    expect(answer(at(5), false, NOW, 'srs', vocab)).toMatchObject({ step: 3, dueAt: NOW + 10 * MINUTE })
+    expect(answer(at(3), false, NOW, 'srs', vocab)).toMatchObject({ step: 1 })
+    expect(answer(at(2), false, NOW, 'srs', vocab)).toMatchObject({ step: 0 })
+    // After the lapse, the next "knew it" uses the lowered step's delay (step 3 → 2 weeks).
+    expect(answer(answer(at(5), false, NOW, 'srs', vocab), true, NOW, 'srs', vocab).dueAt).toBe(NOW + 14 * DAY)
+  })
+
+  it('counts mastered from the deck\'s mastered step', () => {
+    const p: Progress = { version: 1, days: {}, cards: {
+      a: { step: 3, dueAt: NOW + DAY, seen: 3, right: 3, wrong: 0, lastAt: NOW },
+      b: { step: 4, dueAt: NOW + DAY, seen: 4, right: 4, wrong: 0, lastAt: NOW },
+    } }
+    expect(counts([card('a'), card('b')], p, NOW, vocab.masteredStep)).toMatchObject({ mastered: 1, learning: 1 })
+  })
+
+  it('without a schedule the deck keeps the AWS ladder', () => {
+    expect(toSchedule(undefined)).toBe(DEFAULT_SCHEDULE)
+    expect(DEFAULT_SCHEDULE.delays).toEqual([HOUR, DAY, 3 * DAY])
   })
 })
