@@ -1,7 +1,8 @@
 {
   "id": "aws-saa",
   "name": "AWS Solutions Architect",
-  "subtitle": "SAA-C03",
+  "badge": "AWS",
+  "hue": 28,
   "examDate": "2026-11-20T09:00:00",
   "source": { "label": "Guide", "pages": 151 },
   "groups": [

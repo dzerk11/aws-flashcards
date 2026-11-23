@@ -1,0 +1,63 @@
+{
+  "id": "french",
+  "name": "French",
+  "badge": "FR",
+  "hue": 252,
+  "kind": "vocab",
+  "lang": "fr-FR",
+  "defaultDirection": "translation",
+  "schedule": {
+    "againMinutes": 10,
+    "days": [
+      1,
+      3,
+      7,
+      14,
+      30,
+      90
+    ],
+    "masteredStep": 4,
+    "lapse": {
+      "fromStep": 3,
+      "back": 2
+    }
+  },
+  "weights": {
+    "1": 3,
+    "2": 2,
+    "3": 1
+  },
+  "groups": [
+    {
+      "name": "Niveau",
+      "chapters": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "tags": [
+    { "id": "adjectifs-courants", "label": "Adjectifs courants", "group": "Thème" },
+    { "id": "animaux", "label": "Animaux", "group": "Thème" },
+    { "id": "connecteurs", "label": "Connecteurs", "group": "Thème" },
+    { "id": "corps-et-sante", "label": "Corps et santé", "group": "Thème" },
+    { "id": "emotions-et-caractere", "label": "Émotions et caractère", "group": "Thème" },
+    { "id": "gens-et-famille", "label": "Gens et famille", "group": "Thème" },
+    { "id": "maison-et-mobilier", "label": "Maison et mobilier", "group": "Thème" },
+    { "id": "nature-et-meteo", "label": "Nature et météo", "group": "Thème" },
+    { "id": "nombres-et-couleurs", "label": "Nombres et couleurs", "group": "Thème" },
+    { "id": "notions-courantes", "label": "Notions courantes", "group": "Thème" },
+    { "id": "nourriture-et-boissons", "label": "Nourriture et boissons", "group": "Thème" },
+    { "id": "prepositions-et-lieu", "label": "Prépositions et lieu", "group": "Thème" },
+    { "id": "pronoms-et-interrogatifs", "label": "Pronoms et interrogatifs", "group": "Thème" },
+    { "id": "temps-et-quantite", "label": "Temps et quantité", "group": "Thème" },
+    { "id": "travail-et-bureau", "label": "Travail et bureau", "group": "Thème" },
+    { "id": "verbes-essentiels", "label": "Verbes essentiels", "group": "Thème" },
+    { "id": "vetements", "label": "Vêtements", "group": "Thème" },
+    { "id": "vie-quotidienne", "label": "Vie quotidienne", "group": "Thème" },
+    { "id": "voyage-et-transport", "label": "Voyage et transport", "group": "Thème" },
+    { "id": "informal", "label": "Informel", "group": "Registre" },
+    { "id": "formal", "label": "Formel", "group": "Registre" }
+  ]
+}
