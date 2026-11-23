@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { CardState, PracticeState, Progress } from '@/types'
+import type { CardState, FlagState, PracticeState, Progress } from '@/types'
 import { emptyProgress } from './scheduler'
 import { api } from './api'
 import { cachedIdToken } from './auth'
@@ -9,6 +9,7 @@ export type Op =
   | { kind: 'answer'; opId: string; cardId: string; state: CardState; day: string; knew: boolean }
   | { kind: 'undo'; opId: string; cardId: string; state: CardState | null; day: string; knew: boolean }
   | { kind: 'practice'; opId: string; questionId: string; correct: boolean; at: number }
+  | { kind: 'flag'; opId: string; cardId: string; on: boolean; note?: string; at: number }
   | { kind: 'reset'; opId: string }
 
 export interface ProgressStore {
@@ -265,6 +266,7 @@ export function applyOpsLocally(progress: Progress, ops: Op[]): Progress {
   const cards = { ...progress.cards }
   const days = { ...progress.days }
   const practice = { ...(progress.practice ?? {}) }
+  const flags = { ...(progress.flags ?? {}) }
   const bump = (day: string, knew: boolean, by: number) => {
     const d = { ...(days[day] ?? { right: 0, wrong: 0 }) }
     if (knew) d.right = Math.max(0, d.right + by)
@@ -282,13 +284,22 @@ export function applyOpsLocally(progress: Progress, ops: Op[]): Progress {
       bump(op.day, op.knew, -1)
     } else if (op.kind === 'practice') {
       practice[op.questionId] = practiceAttempt(practice[op.questionId], op.correct, op.at)
+    } else if (op.kind === 'flag') {
+      if (!flags[op.cardId] || op.at >= flags[op.cardId].at) flags[op.cardId] = flagState(op.on, op.at, op.note)
     } else {
       for (const k of Object.keys(cards)) delete cards[k]
       for (const k of Object.keys(days)) delete days[k]
       for (const k of Object.keys(practice)) delete practice[k]
+      for (const k of Object.keys(flags)) delete flags[k]
     }
   }
-  return withPractice({ version: 1, cards, days }, practice)
+  return withExtras({ version: 1, cards, days }, practice, flags)
+}
+
+/** A flag as stored (same shape as api/progress.mjs writes). */
+export function flagState(on: boolean, at: number, note?: string): FlagState {
+  const n = note?.trim().slice(0, 500)
+  return n ? { on, at, note: n } : { on, at }
 }
 
 /** A practice question's results after one more attempt (same rule as api/progress.mjs). */
@@ -303,8 +314,12 @@ export function practiceAttempt(prev: PracticeState | undefined, correct: boolea
   }
 }
 
-const withPractice = (p: Progress, practice: Record<string, PracticeState>): Progress =>
-  Object.keys(practice).length ? { ...p, practice } : p
+/** Adds the practice and flag maps only when they have entries, so progress without them keeps its old shape. */
+const withExtras = (p: Progress, practice: Record<string, PracticeState>, flags: Record<string, FlagState>): Progress => ({
+  ...p,
+  ...(Object.keys(practice).length ? { practice } : {}),
+  ...(Object.keys(flags).length ? { flags } : {}),
+})
 
 /** Parses and sanity-checks a progress file. Throws on bad input. */
 export function parseProgress(raw: string): Progress {
@@ -312,10 +327,13 @@ export function parseProgress(raw: string): Progress {
   if (!data || data.version !== 1 || typeof data.cards !== 'object' || data.cards === null) {
     throw new Error('Not a Flashcards progress file')
   }
-  return withPractice({ version: 1, cards: data.cards, days: data.days ?? {} }, data.practice ?? {})
+  return withExtras({ version: 1, cards: data.cards, days: data.days ?? {} }, data.practice ?? {}, data.flags ?? {})
 }
 
-/** Combines two copies of the same deck's progress: per card the most recently answered wins; per day the larger counts win. */
+/**
+ * Combines two copies of the same deck's progress: per card the most recently answered wins; per day the
+ * larger counts win; per practice question and per flag the newest wins.
+ */
 export function mergeProgress(a: Progress, b: Progress): Progress {
   const cards: Record<string, CardState> = { ...a.cards }
   for (const [id, s] of Object.entries(b.cards)) {
@@ -332,7 +350,11 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     const mine = practice[id]
     if (!mine || s.lastAt > mine.lastAt) practice[id] = s
   }
-  return withPractice({ version: 1, cards, days }, practice)
+  const flags = { ...(a.flags ?? {}) }
+  for (const [id, f] of Object.entries(b.flags ?? {})) {
+    if (!flags[id] || f.at > flags[id].at) flags[id] = f
+  }
+  return withExtras({ version: 1, cards, days }, practice, flags)
 }
 
 export function downloadProgress(deckId: string, p: Progress): void {

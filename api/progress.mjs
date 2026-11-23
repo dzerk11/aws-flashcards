@@ -11,11 +11,12 @@ export function isProgress(p) {
     typeof p.cards === 'object' &&
     p.cards !== null &&
     typeof (p.days ?? {}) === 'object' &&
-    typeof (p.practice ?? {}) === 'object'
+    typeof (p.practice ?? {}) === 'object' &&
+    typeof (p.flags ?? {}) === 'object'
   )
 }
 
-/** Per card and per practice question the most recent state wins; per day the larger counts win. */
+/** Per card, practice question and flag the most recent state wins; per day the larger counts win. */
 export function mergeProgress(a, b) {
   const cards = { ...a.cards }
   for (const [id, s] of Object.entries(b.cards)) {
@@ -32,11 +33,27 @@ export function mergeProgress(a, b) {
     const mine = practice[id]
     if (!mine || s.lastAt > mine.lastAt) practice[id] = s
   }
-  return withPractice({ version: 1, cards, days }, practice)
+  const flags = { ...(a.flags ?? {}) }
+  for (const [id, f] of Object.entries(b.flags ?? {})) {
+    if (isFlag(f) && (!flags[id] || f.at > flags[id].at)) flags[id] = f
+  }
+  return withExtras({ version: 1, cards, days }, practice, flags)
 }
 
-/** Adds the practice map only when it has entries, so progress without practice keeps its old shape. */
-const withPractice = (p, practice) => (Object.keys(practice).length ? { ...p, practice } : p)
+/** Adds the practice and flag maps only when they have entries, so progress without them keeps its old shape. */
+const withExtras = (p, practice, flags) => ({
+  ...p,
+  ...(Object.keys(practice).length ? { practice } : {}),
+  ...(Object.keys(flags).length ? { flags } : {}),
+})
+
+const isFlag = (f) => f && typeof f.on === 'boolean' && Number.isFinite(f.at)
+
+/** A flag as stored: the note is trimmed and capped, and left out when empty. */
+const flagState = (on, at, note) => {
+  const n = typeof note === 'string' ? note.trim().slice(0, 500) : ''
+  return n ? { on, at, note: n } : { on, at }
+}
 
 const isState = (s) =>
   s && ['step', 'dueAt', 'seen', 'right', 'wrong', 'lastAt'].every((k) => typeof s[k] === 'number' && Number.isFinite(s[k]))
@@ -46,12 +63,14 @@ const isState = (s) =>
  *   answer: { kind: 'answer', opId, cardId, state, day, knew }  sets the card (unless the server has a newer answer) and counts it for the day
  *   undo:   { kind: 'undo',   opId, cardId, state | null, day, knew }  restores the card's previous state and removes the day's count
  *   practice: { kind: 'practice', opId, questionId, correct, at }  records a practice question attempt
+ *   flag:   { kind: 'flag', opId, cardId, on, note?, at }  flags a card for fixing (or clears it); the newest wins
  *   reset:  { kind: 'reset',  opId }  clears the deck's progress (cards, days and practice)
  */
 export function applyOps(progress, applied, ops) {
   const cards = { ...progress.cards }
   const days = { ...progress.days }
   const practice = { ...(progress.practice ?? {}) }
+  const flags = { ...(progress.flags ?? {}) }
   const seen = new Set(applied)
   const bump = (day, knew, by) => {
     if (typeof day !== 'string') return
@@ -81,11 +100,14 @@ export function applyOps(progress, applied, ops) {
         lastAt: Math.max(prev.lastAt, op.at),
         last: op.at >= prev.lastAt ? correct : prev.last,
       }
+    } else if (op.kind === 'flag' && typeof op.cardId === 'string' && typeof op.on === 'boolean' && Number.isFinite(op.at)) {
+      if (!flags[op.cardId] || op.at >= flags[op.cardId].at) flags[op.cardId] = flagState(op.on, op.at, op.note)
     } else if (op.kind === 'reset') {
       for (const k of Object.keys(cards)) delete cards[k]
       for (const k of Object.keys(days)) delete days[k]
       for (const k of Object.keys(practice)) delete practice[k]
+      for (const k of Object.keys(flags)) delete flags[k]
     }
   }
-  return { progress: withPractice({ version: 1, cards, days }, practice), applied: [...seen].slice(-APPLIED_LIMIT) }
+  return { progress: withExtras({ version: 1, cards, days }, practice, flags), applied: [...seen].slice(-APPLIED_LIMIT) }
 }

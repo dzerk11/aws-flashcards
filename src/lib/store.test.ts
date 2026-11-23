@@ -73,3 +73,16 @@ describe('practice results', () => {
     expect(parseProgress(JSON.stringify(view)).practice?.q1.seen).toBe(2)
   })
 })
+
+describe('flags', () => {
+  it('pending flags show on top of the server copy, the newest wins, and parse keeps them', () => {
+    const server: Progress = { version: 1, cards: {}, days: {}, flags: { c: { on: true, at: 50 } } }
+    const view = applyOpsLocally(server, [
+      { kind: 'flag', opId: '1', cardId: 'c', on: false, at: 40 }, // older than the server's
+      { kind: 'flag', opId: '2', cardId: 'd', on: true, note: ' wrong translation ', at: 60 },
+    ])
+    expect(view.flags).toEqual({ c: { on: true, at: 50 }, d: { on: true, at: 60, note: 'wrong translation' } })
+    expect(parseProgress(JSON.stringify(view)).flags).toEqual(view.flags)
+    expect(mergeProgress(view, { version: 1, cards: {}, days: {}, flags: { c: { on: false, at: 70 } } }).flags?.c).toEqual({ on: false, at: 70 })
+  })
+})

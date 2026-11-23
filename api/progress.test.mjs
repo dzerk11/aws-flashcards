@@ -80,3 +80,23 @@ test('merge keeps the latest practice result per question', () => {
   assert.equal(mergeProgress(b, a).practice.q1.lastAt, 30)
   assert.equal(mergeProgress(emptyProgress(), emptyProgress()).practice, undefined)
 })
+
+test('flags: newest wins, unflagging keeps a record, notes are trimmed, reset clears them', () => {
+  const ops = [
+    { kind: 'flag', opId: 'f1', cardId: 'c', on: true, note: '  bad description  ', at: 10 },
+    { kind: 'flag', opId: 'f0', cardId: 'c', on: false, at: 5 }, // older, arrives late
+  ]
+  const first = applyOps(emptyProgress(), [], ops)
+  assert.deepEqual(first.progress.flags.c, { on: true, at: 10, note: 'bad description' })
+  assert.deepEqual(first.progress.days, {}) // flags don't count as answers
+  const off = applyOps(first.progress, first.applied, [{ kind: 'flag', opId: 'f2', cardId: 'c', on: false, at: 20 }])
+  assert.deepEqual(off.progress.flags.c, { on: false, at: 20 })
+  assert.equal(applyOps(off.progress, off.applied, [{ kind: 'reset', opId: 'r' }]).progress.flags, undefined)
+})
+
+test('merge keeps the newest flag per card', () => {
+  const a = { ...emptyProgress(), flags: { c: { on: true, at: 10, note: 'x' } } }
+  const b = { ...emptyProgress(), flags: { c: { on: false, at: 30 }, d: { on: true, at: 5 } } }
+  assert.deepEqual(mergeProgress(a, b).flags, { c: { on: false, at: 30 }, d: { on: true, at: 5 } })
+  assert.equal(mergeProgress(emptyProgress(), emptyProgress()).flags, undefined)
+})
