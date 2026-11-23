@@ -1,4 +1,5 @@
-import type { Card, Deck, DeckBundle, PracticeQuestion, TopicGroup } from '@/types'
+import type { Card, Deck, DeckBundle, Direction, PracticeQuestion, TopicGroup } from '@/types'
+import { toSchedule } from './scheduler'
 
 /** Low-priority cards are picked this much less often. */
 export const LOW_PRIORITY_FACTOR = 0.3
@@ -8,7 +9,11 @@ export function buildDeck({ meta, chapters, practice = [] }: DeckBundle): Deck {
   const topicWeight = (chapter: number) => meta.weights?.[String(chapter)] ?? 1
   const weights = chapters.map((ch) => topicWeight(ch.chapter))
   const maxWeight = Math.max(1, ...weights)
-  const hasHighYield = new Set(weights).size > 1
+  // Vocabulary decks pick their levels directly (Core, High…), so they get no separate high-yield switch.
+  const hasHighYield = meta.kind !== 'vocab' && new Set(weights).size > 1
+  // deck.json can widen "high-yield" to every chapter from a given weight (e.g. Core + High).
+  const highYieldMin = meta.highYield?.minWeight ?? maxWeight
+  const isHighYieldChapter = (chapter: number) => topicWeight(chapter) >= highYieldMin
   const cards: Card[] = []
   const seen = new Set<string>()
   for (const ch of [...chapters].sort((a, b) => a.chapter - b.chapter)) {
@@ -19,7 +24,7 @@ export function buildDeck({ meta, chapters, practice = [] }: DeckBundle): Deck {
       }
       seen.add(c.id)
       const weight = topicWeight(ch.chapter) * (c.priority === 'low' ? LOW_PRIORITY_FACTOR : 1)
-      const highYield = topicWeight(ch.chapter) === maxWeight && c.priority !== 'low'
+      const highYield = isHighYieldChapter(ch.chapter) && c.priority !== 'low'
       cards.push({ ...c, tags: c.tags ?? [], topic: ch.topic, chapter: ch.chapter, weight, highYield })
     }
   }
@@ -45,8 +50,29 @@ export function buildDeck({ meta, chapters, practice = [] }: DeckBundle): Deck {
     }
     seenQ.add(q.id)
     const weight = topicWeight(q.chapter)
-    questions.push({ ...q, topic, weight, highYield: weight === maxWeight })
+    questions.push({ ...q, topic, weight, highYield: isHighYieldChapter(q.chapter) })
   }
 
-  return { ...meta, hasHighYield, cards, practice: questions, topics, topicGroups: topicGroups.filter((g) => g.topics.length) }
+  const { schedule, highYield, ...base } = meta
+  return {
+    ...base,
+    hasHighYield,
+    highYieldLabel: highYield?.label ?? 'High-yield topics',
+    schedule: toSchedule(schedule),
+    directions: meta.kind === 'vocab' ? vocabDirections(cards) : [],
+    cards,
+    practice: questions,
+    topics,
+    topicGroups: topicGroups.filter((g) => g.topics.length),
+  }
+}
+
+/** The directions a vocabulary deck has data for: definition → word needs definitions, translation → word translations. */
+function vocabDirections(cards: Card[]): Direction[] {
+  const out: Direction[] = []
+  // The description is never the cue: you start from the translation (as in WordTheme) or from the word.
+  if (cards.some((c) => c.translation)) out.push('translation')
+  else if (cards.some((c) => c.definition)) out.push('definition')
+  out.push('word')
+  return out
 }

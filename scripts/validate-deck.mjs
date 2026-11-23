@@ -12,7 +12,11 @@ const sourcePage = (src, label) => {
 }
 
 const root = join(import.meta.dirname, '..', 'src', 'data', 'decks')
-const TAGS = new Set(['numbers', 'vs', 'changed'])
+/** Tags for decks that don't list their own in deck.json "tags". */
+const DEFAULT_TAGS = new Set(['numbers', 'vs', 'changed'])
+const CARD_FIELDS = ['id', 'front', 'back', 'why', 'note', 'tags', 'src', 'priority']
+const VOCAB_FIELDS = ['definition', 'translation', 'notes', 'examples', 'ipa', 'gender']
+const DIRECTIONS = ['definition', 'word', 'translation']
 const errors = []
 let grand = 0
 
@@ -29,6 +33,29 @@ for (const dir of deckDirs) {
   if (meta.id !== dir) errors.push(`${dir}/deck.json: "id" must equal the folder name ("${dir}")`)
   if (!meta.name) errors.push(`${dir}/deck.json: missing "name"`)
   if (meta.examDate && Number.isNaN(new Date(meta.examDate).getTime())) errors.push(`${dir}/deck.json: invalid "examDate"`)
+  if (meta.kind !== undefined && meta.kind !== 'vocab') errors.push(`${dir}/deck.json: "kind" must be "vocab" or absent`)
+  const vocab = meta.kind === 'vocab'
+  if (vocab && (typeof meta.lang !== 'string' || !/^[a-z]{2}(-[A-Z]{2})?$/.test(meta.lang))) errors.push(`${dir}/deck.json: vocab decks need "lang" like "en-US"`)
+  if (meta.badge !== undefined && (typeof meta.badge !== 'string' || !meta.badge || meta.badge.length > 3)) errors.push(`${dir}/deck.json: "badge" must be 1–3 characters`)
+  if (meta.hue !== undefined && !(meta.hue >= 0 && meta.hue <= 360)) errors.push(`${dir}/deck.json: "hue" must be 0–360`)
+  if (meta.showTranslation !== undefined && typeof meta.showTranslation !== 'boolean') errors.push(`${dir}/deck.json: "showTranslation" must be true or false`)
+  if (meta.defaultDirection !== undefined && !DIRECTIONS.includes(meta.defaultDirection)) errors.push(`${dir}/deck.json: unknown "defaultDirection"`)
+  const sch = meta.schedule
+  if (sch !== undefined) {
+    const ok =
+      sch.againMinutes > 0 &&
+      Array.isArray(sch.days) && sch.days.length > 0 && sch.days.every((d) => d > 0) &&
+      Number.isInteger(sch.masteredStep) && sch.masteredStep >= 1 && sch.masteredStep <= sch.days.length &&
+      (sch.lapse === undefined || (Number.isInteger(sch.lapse.fromStep) && Number.isInteger(sch.lapse.back) && sch.lapse.back > 0))
+    if (!ok) errors.push(`${dir}/deck.json: "schedule" needs againMinutes, days[], masteredStep (1..days.length), optional lapse { fromStep, back }`)
+  }
+  if (meta.highYield !== undefined && (typeof meta.highYield.label !== 'string' || !(meta.highYield.minWeight > 0))) {
+    errors.push(`${dir}/deck.json: "highYield" must be { "label": "...", "minWeight": <number> }`)
+  }
+  const tagDefs = meta.tags ?? []
+  for (const t of tagDefs) if (!t.id || !t.label || !t.group) errors.push(`${dir}/deck.json: each tag needs id, label and group`)
+  const TAGS = meta.tags ? new Set(tagDefs.map((t) => t.id)) : DEFAULT_TAGS
+  const fields = vocab ? [...CARD_FIELDS, ...VOCAB_FIELDS] : CARD_FIELDS
   const source = meta.source
   if (source && (typeof source.label !== 'string' || !source.label || !Number.isInteger(source.pages) || source.pages < 1)) {
     errors.push(`${dir}/deck.json: "source" must be { "label": "...", "pages": <number> }`)
@@ -65,15 +92,25 @@ for (const dir of deckDirs) {
       }
       if (c.id && ids.has(c.id)) errors.push(`${where}: duplicate id, also in ${ids.get(c.id)}`)
       if (c.id) ids.set(c.id, file)
-      const key = (c.front ?? '').toLowerCase().replace(/\W+/g, ' ').trim()
+      // A word can appear twice in a vocabulary deck with different meanings; the definition tells them apart.
+      const key = `${c.front ?? ''} ${vocab ? c.back : ''}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
       if (key && fronts.has(key)) errors.push(`${where}: same question as ${fronts.get(key)}`)
       fronts.set(key, c.id)
+      if (vocab) {
+        for (const k of ['definition', 'translation', 'ipa']) {
+          if (c[k] !== undefined && (typeof c[k] !== 'string' || !c[k].trim())) errors.push(`${where}: "${k}" must be non-empty text`)
+        }
+        for (const k of ['notes', 'examples']) {
+          if (c[k] !== undefined && (!Array.isArray(c[k]) || !c[k].every((x) => typeof x === 'string' && x.trim()))) errors.push(`${where}: "${k}" must be a list of texts`)
+        }
+        if (c.ipa && !/^\/.+\/$/.test(c.ipa)) errors.push(`${where}: "ipa" must be written between slashes`)
+      }
       for (const t of c.tags ?? []) {
         if (!TAGS.has(t)) errors.push(`${where}: unknown tag "${t}"`)
         byTag[t] = (byTag[t] ?? 0) + 1
       }
       for (const k of Object.keys(c)) {
-        if (!['id', 'front', 'back', 'why', 'note', 'tags', 'src', 'priority'].includes(k)) errors.push(`${where}: unknown field "${k}"`)
+        if (!fields.includes(k)) errors.push(`${where}: unknown field "${k}"`)
       }
       if (c.why !== undefined && (typeof c.why !== 'string' || !c.why.trim())) errors.push(`${where}: "why" must be non-empty text`)
       if (c.why) withWhy++

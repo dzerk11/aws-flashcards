@@ -16,6 +16,20 @@ export interface Card {
   weight: number
   /** In one of the deck's most-tested topics (highest weight) and not low priority. */
   highYield: boolean
+
+  /* Vocabulary decks (deck.json "kind": "vocab"): front is the word, back the definition or, without one, the translation. */
+  /** Definition in the deck's language. */
+  definition?: string
+  /** Translation in the learner's language (Italian). */
+  translation?: string
+  /** Usage notes, traps, related forms. */
+  notes?: string[]
+  /** Example sentences in the deck's language. */
+  examples?: string[]
+  /** Pronunciation, e.g. "/ˈbælkəni/". */
+  ipa?: string
+  /** Grammatical gender, shown next to the word: "m", "f", "m pl", "f pl", "m/f". */
+  gender?: string
 }
 
 /** One chapter file: src/data/decks/<deck>/NN-topic.json */
@@ -41,7 +55,63 @@ export interface DeckMeta {
   weights?: Record<string, number>
   /** Optional grouping of chapters for the topic picker. */
   groups?: { name: string; chapters: number[] }[]
+  /** "vocab": cards are words, studied in a chosen direction, with speech. */
+  kind?: 'vocab'
+  /** BCP 47 language of the cards (e.g. "en-US"), used for speech. */
+  lang?: string
+  /** Review ladder; without it the deck uses the default (1 h → 1 day → 3 days). */
+  schedule?: ScheduleConfig
+  /**
+   * What the high-yield filter is called and which chapters it covers (weight at least minWeight).
+   * Without it the filter covers only the highest-weight chapters.
+   */
+  highYield?: { label: string; minWeight: number }
+  /** The tags cards may use, with labels and the group they're shown in. */
+  tags?: TagDef[]
+  /** Direction a vocabulary deck starts in. */
+  defaultDirection?: Direction
+  /**
+   * Whether cards show the translation next to the definition (default true; the user can switch it).
+   * Decks without definitions always show it, since it's the meaning.
+   */
+  showTranslation?: boolean
+  /** Up to 3 letters shown in the deck's icon (e.g. "EN"), on a colour of this hue (0–360). */
+  badge?: string
+  hue?: number
 }
+
+export interface TagDef {
+  id: string
+  label: string
+  group: string
+}
+
+/** deck.json "schedule". */
+export interface ScheduleConfig {
+  /** Delay after "Didn't know". */
+  againMinutes: number
+  /** Delay after "Knew it" at each step (days); the last one repeats. */
+  days: number[]
+  /** From this step on a card counts as mastered. */
+  masteredStep: number
+  /** Soft lapse: a miss at fromStep or above goes back `back` steps instead of to 0. */
+  lapse?: { fromStep: number; back: number }
+}
+
+/** A review ladder in milliseconds. */
+export interface Schedule {
+  again: number
+  /** Delay after "Knew it", indexed by the card's current step; the last one repeats. */
+  delays: number[]
+  masteredStep: number
+  lapse?: { fromStep: number; back: number }
+}
+
+/**
+ * Which side of a vocabulary card is shown first:
+ * definition → word, word → meaning, or translation → word.
+ */
+export type Direction = 'definition' | 'word' | 'translation'
 
 /** One exam-style question: a scenario with 4–5 options, one or two of them right. */
 export interface PracticeQuestionData {
@@ -83,9 +153,14 @@ export interface TopicGroup {
   topics: string[]
 }
 
-export interface Deck extends DeckMeta {
+export interface Deck extends Omit<DeckMeta, 'schedule' | 'highYield'> {
   /** True when the deck's topics have different weights, so the high-yield filter means something. */
   hasHighYield: boolean
+  /** Name of the high-yield filter ("High-yield topics" unless deck.json says otherwise). */
+  highYieldLabel: string
+  schedule: Schedule
+  /** Directions this deck has data for (vocabulary decks only). */
+  directions: Direction[]
   cards: Card[]
   practice: PracticeQuestion[]
   topics: string[]
@@ -127,6 +202,15 @@ export interface Progress {
   days: Record<string, DayStats>
   /** Practice question results, keyed by question id. Separate from cards and daily stats. */
   practice?: Record<string, PracticeState>
+  /** Cards flagged for fixing (bad description, wrong translation…). They don't affect scheduling. */
+  flags?: Record<string, FlagState>
+}
+
+export interface FlagState {
+  on: boolean
+  /** When it was flagged or unflagged; the newest wins when merging. */
+  at: number
+  note?: string
 }
 
 export interface Filter {
@@ -134,6 +218,8 @@ export interface Filter {
   weakOnly: boolean
   /** Only the deck's most-tested topics (highest weight), without low-priority cards. */
   highYield: boolean
+  /** Cards with any of these tags (empty: all). */
+  tags: string[]
 }
 
 export type Mode = 'srs' | 'random'

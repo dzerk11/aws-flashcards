@@ -45,4 +45,26 @@ describe('buildDeck', () => {
     // Without weights every topic is equal, so the filter is hidden.
     expect(buildDeck({ meta: { id: 'd', name: 'D' }, chapters: ch }).hasHighYield).toBe(false)
   })
+
+  it('widens high-yield to every chapter from deck.json highYield.minWeight', () => {
+    const d = buildDeck({
+      meta: { id: 'd', name: 'D', weights: { '1': 5, '2': 4, '3': 2 }, highYield: { label: 'C1 priority', minWeight: 4 } },
+      chapters,
+    })
+    expect(d.cards.filter((c) => c.highYield).map((c) => c.id)).toEqual(['a1', 'b1'])
+    expect(d.highYieldLabel).toBe('C1 priority')
+  })
+
+  it('offers the directions a vocabulary deck has data for', () => {
+    const vocab = (cards: object[]) => buildDeck({ meta: { id: 'v', name: 'V', kind: 'vocab' }, chapters: [{ chapter: 1, topic: 'A', cards: cards as never }] })
+    expect(vocab([{ id: 'w', front: 'word', back: 'def', definition: 'def', translation: 'parola', tags: [] }]).directions).toEqual(['translation', 'word'])
+    expect(vocab([{ id: 'w', front: 'mot', back: 'parola', translation: 'parola', tags: [] }]).directions).toEqual(['translation', 'word'])
+    expect(buildDeck({ meta: { id: 'd', name: 'D' }, chapters }).directions).toEqual([])
+  })
+
+  it('uses the deck.json schedule, or the default ladder', () => {
+    const d = buildDeck({ meta: { id: 'd', name: 'D', schedule: { againMinutes: 10, days: [1, 3], masteredStep: 2 } }, chapters })
+    expect(d.schedule).toMatchObject({ delays: [86_400_000, 3 * 86_400_000], masteredStep: 2 })
+    expect(buildDeck({ meta: { id: 'd', name: 'D' }, chapters }).schedule.masteredStep).toBe(3)
+  })
 })
