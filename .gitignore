@@ -4,3 +4,6 @@ dist
 .DS_Store
 # Page images rendered from the source PDFs (scripts/render-source.sh); private, uploaded by deploy.sh
 sources/
+
+# Progress files made by scripts/import-wordtheme.mjs (personal data, loaded once via Stats → Import)
+imports/
