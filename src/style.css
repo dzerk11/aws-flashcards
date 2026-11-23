@@ -5,6 +5,8 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-seg: var(--seg);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -13,21 +15,44 @@
   --color-good: var(--good);
   --color-bad: var(--bad);
   --color-warn: var(--warn);
+  --color-good-ink: var(--good-ink);
+  --color-bad-ink: var(--bad-ink);
+  --color-warn-ink: var(--warn-ink);
+  --color-ing: var(--ing);
+  --color-toinf: var(--toinf);
 }
 
 :root {
   --bg: #f5f5f7;
   --surface: #ffffff;
   --surface-2: #f0f0f3;
+  --surface-3: #e5e5ea;
+  --seg: #ffffff;
   --ink: #1d1d1f;
-  --ink-2: #6e6e73;
-  --ink-3: #a1a1a6;
+  --ink-2: #5f5f64;
+  --ink-3: #7c7c80;
   --line: rgb(0 0 0 / 0.08);
   --accent: #0071e3;
   --good: #34c759;
   --bad: #ff3b30;
   --warn: #ff9f0a;
+  /* Status colours as text: darker in light mode so small text stays readable (4.5:1 or close);
+     the bright ones above stay for bars, dots and tinted backgrounds. */
+  --good-ink: #1e7b35;
+  --bad-ink: #d70015;
+  --warn-ink: #c93400;
+  /* Verb patterns: "+ -ing" teal, "+ to do" violet. Kept apart from the status colours. */
+  --ing: #0b7268;
+  --toinf: #7c3aed;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 28px rgb(0 0 0 / 0.07);
+  /* Pop-ups (sheets, menus) sit on their own, lighter layer so they stand out from the page behind. */
+  --sheet-bg: #f2f2f7;
+  --raised: #ffffff;
+  --raised-2: #ebebf0;
+  --raised-3: #dedee3;
+  --raised-line: rgb(0 0 0 / 0.1);
+  --pop-shadow: 0 2px 6px rgb(0 0 0 / 0.08), 0 18px 48px rgb(0 0 0 / 0.18);
+  --backdrop: rgb(0 0 0 / 0.4);
   color-scheme: light;
 }
 
@@ -36,15 +61,29 @@
     --bg: #000000;
     --surface: #1c1c1e;
     --surface-2: #2c2c2e;
+    --surface-3: #3a3a3c;
+    --seg: #636366;
     --ink: #f5f5f7;
-    --ink-2: #a1a1a6;
-    --ink-3: #6e6e73;
+    --ink-2: #aeaeb2;
+    --ink-3: #8e8e93;
     --line: rgb(255 255 255 / 0.1);
     --accent: #0a84ff;
     --good: #30d158;
     --bad: #ff453a;
     --warn: #ff9f0a;
+    --good-ink: #30d158;
+    --bad-ink: #ff6961;
+    --warn-ink: #ff9f0a;
+    --ing: #3dd6c6;
+    --toinf: #b69cff;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 28px rgb(0 0 0 / 0.5);
+    --sheet-bg: #1c1c1e;
+    --raised: #2c2c2e;
+    --raised-2: #3a3a3c;
+    --raised-3: #48484a;
+    --raised-line: rgb(255 255 255 / 0.14);
+    --pop-shadow: 0 2px 6px rgb(0 0 0 / 0.5), 0 18px 48px rgb(0 0 0 / 0.7);
+    --backdrop: rgb(0 0 0 / 0.7);
     color-scheme: dark;
   }
 }
@@ -58,15 +97,125 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* ---------- Clickable elements: one family, three sizes, a few tones ----------
+   <button class="btn-primary">          44px, the default
+   <button class="btn-soft btn-lg">      56px, the main action of a screen
+   <button class="btn-ghost btn-sm">     36px, secondary actions in toolbars and sheets
+   <button class="btn-ghost btn-xs">     30px, small inline actions (Reset, Select all)
+   Add btn-icon for a round icon-only button of the same height. */
+
+@utility focus-ring {
+  @apply outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+}
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-[15px] font-semibold transition active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--btn-gap, 0.5rem);
+  height: var(--btn-h, 2.75rem);
+  padding-inline: var(--btn-px, 1.25rem);
+  font-size: var(--btn-fs, 15px);
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 9999px;
+  user-select: none;
+  @apply shrink-0 transition focus-ring active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+}
+@utility btn-lg {
+  --btn-h: 3.5rem;
+  --btn-px: 1.5rem;
+  --btn-fs: 17px;
+}
+@utility btn-sm {
+  --btn-h: 2.25rem;
+  --btn-px: 0.875rem;
+  --btn-fs: 14px;
+  --btn-gap: 0.375rem;
+}
+@utility btn-xs {
+  --btn-h: 1.875rem;
+  --btn-px: 0.75rem;
+  --btn-fs: 13px;
+  --btn-gap: 0.25rem;
+}
+@utility btn-icon {
+  padding-inline: 0;
+  width: var(--btn-h, 2.75rem);
 }
 @utility btn-primary {
   @apply btn bg-accent text-white hover:brightness-110;
 }
 @utility btn-soft {
-  @apply btn bg-surface-2 text-ink hover:brightness-95;
+  @apply btn bg-surface-2 text-ink hover:bg-surface-3;
 }
+@utility btn-ghost {
+  @apply btn text-ink-2 hover:bg-surface-2 hover:text-ink;
+}
+/* Text-only accent action: Done, Reset, Select all. */
+@utility btn-plain {
+  @apply btn text-accent hover:bg-accent/10;
+}
+@utility btn-tinted {
+  @apply btn bg-accent/10 text-accent hover:bg-accent/16;
+}
+@utility btn-good {
+  @apply btn bg-good/14 text-good-ink hover:bg-good/20;
+}
+@utility btn-bad {
+  @apply btn bg-bad/12 text-bad-ink hover:bg-bad/18;
+}
+
+/* A toggle that filters (tags, topics, reasons): filled when on. */
+@utility chip {
+  @apply inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[14px] font-medium whitespace-nowrap text-ink-2 transition focus-ring hover:bg-surface-3 hover:text-ink aria-pressed:bg-accent aria-pressed:text-white;
+}
+/* Segmented control: <div class="segmented"><button class="segment" aria-pressed="true">…</button>…</div> */
+@utility segmented {
+  @apply flex gap-1 rounded-full bg-surface-2 p-1;
+}
+@utility segment {
+  @apply inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-3 text-[14px] font-medium whitespace-nowrap text-ink-2 transition focus-ring hover:text-ink aria-pressed:bg-seg aria-pressed:text-ink aria-pressed:shadow-sm aria-[current=page]:bg-seg aria-[current=page]:text-ink aria-[current=page]:shadow-sm;
+}
+
+/* Grouped lists: a section label, then rows in one tile. */
+@utility section-label {
+  @apply px-4 text-[13px] font-semibold tracking-wide text-ink-3 uppercase;
+}
+@utility list-group {
+  @apply flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-surface card-shadow;
+}
+@utility list-row {
+  @apply flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left;
+}
+@utility list-row-btn {
+  @apply list-row cursor-pointer transition outline-none hover:bg-surface-2/60 focus-visible:bg-surface-2 active:bg-surface-2;
+}
+@utility row-icon {
+  @apply grid h-8 w-8 shrink-0 place-items-center rounded-[9px];
+}
+
+/* Inside a pop-up, everything moves up one layer: tiles, rows and controls get the raised colours. */
+@utility elevated {
+  --color-surface: var(--raised);
+  --color-surface-2: var(--raised-2);
+  --color-surface-3: var(--raised-3);
+  --color-line: var(--raised-line);
+}
+
+/* Pop-up menus (deck switcher, account). */
+@utility popover {
+  @apply elevated absolute z-30 mt-2 rounded-[18px] bg-surface p-1.5;
+  box-shadow: var(--pop-shadow), 0 0 0 1px var(--raised-line);
+}
+@utility menu-item {
+  @apply flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] transition outline-none hover:bg-surface-2 focus-visible:bg-surface-2;
+}
+
+/* A label that isn't clickable (status, tag). */
+@utility pill {
+  @apply inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[12px] font-medium;
+}
+
 @utility tile {
   @apply rounded-[20px] bg-surface card-shadow;
 }
@@ -85,7 +234,7 @@ body {
   height: 31px;
   flex-shrink: 0;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--color-surface-3);
   transition: background 0.2s;
   cursor: pointer;
 }

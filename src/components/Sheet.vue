@@ -30,26 +30,24 @@ function onBackdrop(e: MouseEvent) {
 <template>
   <dialog
     ref="dialog"
-    class="sheet m-0 mt-auto w-full max-w-none bg-bg p-0 text-ink sm:m-auto sm:rounded-[24px]"
+    class="sheet elevated m-0 mt-auto w-full max-w-none bg-[var(--sheet-bg)] p-0 text-ink sm:m-auto sm:rounded-[24px]"
     :class="wide ? 'sm:w-[min(1040px,calc(100vw-48px))]' : 'sm:w-[min(520px,calc(100vw-48px))]'"
     :aria-labelledby="titleId"
     @close="emit('close')"
     @click="onBackdrop"
   >
     <div class="flex max-h-[88dvh] flex-col sm:max-h-[85vh]">
-      <header class="flex items-start justify-between gap-3 border-b border-line px-5 pt-5 pb-4 sm:px-7">
+      <header class="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-7">
         <div class="min-w-0">
-          <h2 :id="titleId" class="text-[22px] font-semibold tracking-tight">{{ title }}</h2>
-          <p v-if="subtitle" class="text-[13px] text-ink-2">{{ subtitle }}</p>
+          <h2 :id="titleId" class="text-[22px] font-semibold leading-tight tracking-tight">{{ title }}</h2>
+          <p v-if="subtitle" class="mt-0.5 truncate text-[13px] text-ink-2">{{ subtitle }}</p>
         </div>
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex shrink-0 items-center gap-1.5">
           <slot name="actions" />
-          <button class="rounded-full bg-accent px-4 py-1.5 text-[13px] font-semibold text-white hover:brightness-110" @click="emit('close')">
-            Done
-          </button>
+          <button class="btn-primary btn-sm" @click="emit('close')">Done</button>
         </div>
       </header>
-      <div class="overflow-y-auto px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-7">
+      <div class="overflow-y-auto px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-7 sm:pb-7">
         <slot />
       </div>
     </div>
@@ -57,9 +55,12 @@ function onBackdrop(e: MouseEvent) {
 </template>
 
 <style scoped>
+.sheet {
+  box-shadow: var(--pop-shadow), 0 0 0 1px var(--raised-line);
+}
 .sheet::backdrop {
-  background: rgb(0 0 0 / 0.35);
-  backdrop-filter: blur(4px);
+  background: var(--backdrop);
+  backdrop-filter: blur(6px);
 }
 .sheet[open] {
   animation: sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);

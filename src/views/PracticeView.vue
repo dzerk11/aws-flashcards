@@ -101,8 +101,8 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 <template>
   <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col lg:pt-6">
     <div class="mb-4 flex items-center justify-between gap-3 pt-2 text-[13px] text-ink-2">
-      <button class="flex items-center gap-1 font-medium text-accent" @click="go('home')">
-        <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.5 4.5 7 10l5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <button class="btn-plain btn-sm -ml-2 pl-1.5" @click="go('home')">
+        <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.5 4.5 7 10l5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Done
       </button>
       <span class="font-medium">Exam practice</span>
@@ -116,8 +116,8 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
         <div class="flex items-center justify-between gap-3 text-[12px] font-medium">
           <span class="text-ink-2">{{ current.topic }}</span>
           <span v-if="!history" class="rounded-full bg-accent/10 px-2.5 py-1 text-accent">New</span>
-          <span v-else-if="history.last" class="rounded-full bg-good/10 px-2.5 py-1 text-good">Right last time</span>
-          <span v-else class="rounded-full bg-bad/10 px-2.5 py-1 text-bad">Missed last time</span>
+          <span v-else-if="history.last" class="rounded-full bg-good/10 px-2.5 py-1 text-good-ink">Right last time</span>
+          <span v-else class="rounded-full bg-bad/10 px-2.5 py-1 text-bad-ink">Missed last time</span>
         </div>
 
         <p class="whitespace-pre-line text-[17px] leading-relaxed sm:text-[19px]">
@@ -156,7 +156,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
         <p
           v-if="checked"
           class="rounded-2xl px-4 py-3 text-[15px] font-medium"
-          :class="correct ? 'bg-good/12 text-good' : 'bg-bad/12 text-bad'"
+          :class="correct ? 'bg-good/12 text-good-ink' : 'bg-bad/12 text-bad-ink'"
           role="status"
         >
           {{ correct ? 'Correct.' : `Not quite. The right answer is ${rightLetters}.` }}
@@ -165,14 +165,14 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 
       <div class="mt-5 flex gap-3">
         <template v-if="checked">
-          <button v-if="page" class="btn-soft h-14 shrink-0 px-5" @click="sourceOpen = true">
+          <button v-if="page" class="btn-soft btn-lg" @click="sourceOpen = true">
             {{ current.src }} <span class="kbd hidden sm:inline">G</span>
           </button>
-          <button class="btn-primary h-14 flex-1 text-[17px]" @click="pick">
+          <button class="btn-primary btn-lg flex-1" @click="pick">
             Next question <span class="kbd hidden border-white/40 text-white/80 sm:inline">Enter</span>
           </button>
         </template>
-        <button v-else class="btn-primary h-14 flex-1 text-[17px]" :disabled="chosen.length !== need" @click="check">
+        <button v-else class="btn-primary btn-lg flex-1" :disabled="chosen.length !== need" @click="check">
           {{ chosen.length === need ? 'Check answer' : need > 1 ? `Choose ${need - chosen.length} more` : 'Choose an answer' }}
         </button>
       </div>

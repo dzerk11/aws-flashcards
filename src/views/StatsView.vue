@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { cards, deck, importProgress as importInto, now, progress, resetProgress, tick } from '@/lib/app'
-import { DAY, MASTERED_STEP, dayKey, streak } from '@/lib/scheduler'
+import Headword from '@/components/Headword.vue'
+import { cards, deck, importProgress as importInto, masteredStep, now, progress, resetProgress, tick } from '@/lib/app'
+import { DAY, dayKey, streak } from '@/lib/scheduler'
 import { downloadProgress, parseProgress } from '@/lib/store'
 
 const message = ref('')
@@ -15,7 +16,7 @@ const totals = computed(() => {
     seen++
     right += s.right
     wrong += s.wrong
-    if (s.step >= MASTERED_STEP) mastered++
+    if (s.step >= masteredStep.value) mastered++
   }
   const answers = right + wrong
   return { answers, seen, mastered, accuracy: answers ? Math.round((right / answers) * 100) : 0 }
@@ -49,7 +50,7 @@ const byTopic = computed(() =>
       seen++
       right += s.right
       wrong += s.wrong
-      if (s.step >= MASTERED_STEP) mastered++
+      if (s.step >= masteredStep.value) mastered++
     }
     const n = right + wrong
     return {
@@ -95,7 +96,7 @@ function reset() {
 
 function accColor(a: number | null) {
   if (a === null) return 'text-ink-3'
-  return a >= 80 ? 'text-good' : a >= 60 ? 'text-warn' : 'text-bad'
+  return a >= 80 ? 'text-good-ink' : a >= 60 ? 'text-warn-ink' : 'text-bad-ink'
 }
 </script>
 
@@ -117,7 +118,7 @@ function accColor(a: number | null) {
         <div class="text-[13px] text-ink-2">Cards seen</div>
       </div>
       <div class="tile px-5 py-4">
-        <div class="text-[30px] font-semibold tabular-nums tracking-tight text-good">{{ totals.mastered }}</div>
+        <div class="text-[30px] font-semibold tabular-nums tracking-tight text-good-ink">{{ totals.mastered }}</div>
         <div class="text-[13px] text-ink-2">Mastered · 🔥 {{ streak(progress, now()) }}d</div>
       </div>
     </section>
@@ -168,13 +169,13 @@ function accColor(a: number | null) {
         <button
           v-for="w in weakest"
           :key="w.card.id"
-          class="block w-full px-5 py-3 text-left"
+          class="list-row-btn block py-3"
           @click="open = open === w.card.id ? null : w.card.id"
         >
           <div class="flex items-center justify-between gap-3">
-            <span class="text-[15px]">{{ w.card.front }}</span>
+            <span class="text-[15px]"><Headword :text="w.card.front" /></span>
             <span class="shrink-0 text-[12px] tabular-nums text-ink-3">
-              <span class="text-bad">{{ w.s!.wrong }}✗</span> <span class="text-good">{{ w.s!.right }}✓</span>
+              <span class="text-bad-ink">{{ w.s!.wrong }}✗</span> <span class="text-good-ink">{{ w.s!.right }}✓</span>
             </span>
           </div>
           <p v-if="open === w.card.id" class="mt-2 text-[14px] text-ink-2">{{ w.card.back }}</p>
@@ -189,7 +190,7 @@ function accColor(a: number | null) {
       <div class="flex flex-wrap gap-3">
         <button class="btn-soft" @click="exportProgress">Export</button>
         <button class="btn-soft" @click="fileInput?.click()">Import</button>
-        <button class="btn-soft text-bad" @click="reset">Reset</button>
+        <button class="btn-bad" @click="reset">Reset</button>
         <input ref="fileInput" type="file" accept="application/json" class="hidden" @change="importProgress" />
       </div>
       <p v-if="message" class="text-[13px] text-ink-2">{{ message }}</p>

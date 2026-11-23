@@ -69,12 +69,10 @@ function onKey(e: KeyboardEvent) {
     @keydown="onKey"
   >
     <template #actions>
-      <div class="flex items-center rounded-full bg-surface-2 p-0.5 text-[13px] font-medium">
-        <button class="rounded-full px-2.5 py-1 disabled:opacity-30" :disabled="current <= 1" aria-label="Previous page" @click="step(-1)">‹</button>
-        <button class="rounded-full px-2.5 py-1 disabled:opacity-30" :disabled="current >= pages" aria-label="Next page" @click="step(1)">›</button>
-      </div>
+      <button class="btn-ghost btn-sm btn-icon text-[18px]" :disabled="current <= 1" aria-label="Previous page" @click="step(-1)">‹</button>
+      <button class="btn-ghost btn-sm btn-icon text-[18px]" :disabled="current >= pages" aria-label="Next page" @click="step(1)">›</button>
       <button
-        class="hidden rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-medium sm:inline-flex"
+        class="btn-ghost btn-sm max-sm:hidden"
         :aria-pressed="zoomed"
         @click="zoomed = !zoomed"
       >
