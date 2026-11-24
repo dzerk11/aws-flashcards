@@ -118,6 +118,14 @@ Resources:
                   - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
                   - 'arn:aws:bedrock:*::foundation-model/*'
                   - 'arn:aws:bedrock:::foundation-model/*'
+        # Verb forms read aloud (api/speak.mjs). Polly has no resource to scope this to.
+        - PolicyName: speech
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: polly:SynthesizeSpeech
+                Resource: '*'
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -222,6 +230,15 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: POST /api/check/{deck}
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${ApiIntegration}'
+
+  RouteSpeak:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /api/speak
       AuthorizationType: JWT
       AuthorizerId: !Ref JwtAuthorizer
       Target: !Sub 'integrations/${ApiIntegration}'

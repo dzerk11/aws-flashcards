@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 
-export type Route = 'home' | 'study' | 'random' | 'practice' | 'browse' | 'stats'
-const ROUTES: Route[] = ['home', 'study', 'random', 'practice', 'browse', 'stats']
+export type Route = 'home' | 'study' | 'random' | 'practice' | 'browse' | 'stats' | 'verbs' | 'conjugate'
+const ROUTES: Route[] = ['home', 'study', 'random', 'practice', 'browse', 'stats', 'verbs', 'conjugate']
 
 function parse(): Route {
   const r = location.hash.replace(/^#\/?/, '') as Route

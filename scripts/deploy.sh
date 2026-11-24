@@ -39,8 +39,8 @@ POOL_DOMAIN=$(aws cognito-idp describe-user-pool --user-pool-id "$USER_POOL_ID" 
 step "Uploading the API code with the decks"
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
-# One file: the handler with check.mjs and the Bedrock runtime client bundled in (pinned, so the
-# Converse structured-output fields are known). The DynamoDB and S3 clients come with the runtime.
+# One file: the handler with check.mjs, speak.mjs and their Bedrock and Polly clients bundled in (pinned,
+# so the Converse structured-output fields are known). The DynamoDB and S3 clients come with the runtime.
 npx rolldown api/index.mjs --platform node --format esm --minify --no-codeSplitting --file "$BUILD/index.mjs" \
   --external @aws-sdk/client-dynamodb,@aws-sdk/lib-dynamodb,@aws-sdk/client-s3 > /dev/null
 node scripts/build-decks.mjs "$BUILD/decks.json"

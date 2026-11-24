@@ -12,8 +12,9 @@ import Headword from './Headword.vue'
 // the back has everything: the word with its pronunciation, translation, definition, notes and examples,
 // each in the deck's language with its own 🔊.
 // fabSpace: room at the bottom for the floating 🎤 (the sentence check), so it never covers text.
-const props = defineProps<{ card: Card; flipped: boolean; direction: Direction; flagged: boolean; fabSpace?: boolean }>()
-const emit = defineEmits<{ flip: []; flag: [] }>()
+// verb: the word is (or contains) a verb, so the back offers its conjugation.
+const props = defineProps<{ card: Card; flipped: boolean; direction: Direction; flagged: boolean; fabSpace?: boolean; verb?: boolean }>()
+const emit = defineEmits<{ flip: []; flag: []; conjugate: [] }>()
 
 const lang = computed(() => deck.value?.lang ?? 'en-US')
 
@@ -117,19 +118,32 @@ defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(prop
         :class="[flipped ? 'relative' : 'absolute inset-0 overflow-hidden', fabSpace ? 'pb-24 sm:pb-28 lg:pb-28' : '']"
       >
         <div class="flex items-center justify-between gap-3">
-          <span class="text-[13px] font-medium text-ink-3">{{ card.topic }}</span>
-          <button
-            class="btn-ghost btn-sm btn-icon -my-1.5 -mr-2"
-            :class="flagged ? 'bg-warn/15 text-warn-ink hover:bg-warn/20 hover:text-warn-ink' : 'text-ink-3'"
-            :tabindex="flipped ? 0 : -1"
-            :aria-pressed="flagged"
-            :aria-label="flagged ? 'Flagged for fixing' : 'Flag for fixing'"
-            :title="flagged ? 'Flagged for fixing (F)' : 'Flag for fixing (F)'"
-            @pointerdown.stop
-            @click.stop="emit('flag')"
-          >
-            <svg viewBox="0 0 20 20" class="h-4 w-4" :fill="flagged ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4.5 17.5v-14m0 0h9l-2 3.5 2 3.5h-9"/></svg>
-          </button>
+          <span class="min-w-0 truncate text-[13px] font-medium text-ink-3">{{ card.topic }}</span>
+          <span class="flex shrink-0 items-center gap-1">
+            <button
+              v-if="verb"
+              class="btn-tinted btn-sm -my-1.5"
+              :tabindex="flipped ? 0 : -1"
+              :title="lang.startsWith('fr') ? 'Conjugaison (V)' : 'Verb forms (V)'"
+              @pointerdown.stop
+              @click.stop="emit('conjugate')"
+            >
+              <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="13" rx="2.5"/><path d="M3 8h14M3 12h14M8 8v8.5"/></svg>
+              {{ lang.startsWith('fr') ? 'Conjuguer' : 'Conjugate' }}
+            </button>
+            <button
+              class="btn-ghost btn-sm btn-icon -my-1.5 -mr-2"
+              :class="flagged ? 'bg-warn/15 text-warn-ink hover:bg-warn/20 hover:text-warn-ink' : 'text-ink-3'"
+              :tabindex="flipped ? 0 : -1"
+              :aria-pressed="flagged"
+              :aria-label="flagged ? 'Flagged for fixing' : 'Flag for fixing'"
+              :title="flagged ? 'Flagged for fixing (F)' : 'Flag for fixing (F)'"
+              @pointerdown.stop
+              @click.stop="emit('flag')"
+            >
+              <svg viewBox="0 0 20 20" class="h-4 w-4" :fill="flagged ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4.5 17.5v-14m0 0h9l-2 3.5 2 3.5h-9"/></svg>
+            </button>
+          </span>
         </div>
 
         <div class="mt-2 flex flex-col items-center gap-1 text-center">

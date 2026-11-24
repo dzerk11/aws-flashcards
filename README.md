@@ -38,7 +38,7 @@ Due cards come first (most overdue first), then new cards picked at random, weig
 
 **Browse** (header, or the tab bar on a phone): every card of a topic, or *All*, as a list, with answers (switch them off to quiz yourself), your status on each (not seen, learning, mastered, weak), and a search across all topics. *Tags* narrows the list to cards with any of the picked tags (kept per deck, separate from the study filters); topic counts follow it. Tap a card for its Why and its guide page.
 
-**Filters** (Home → Focus on): *Topics* / *Levels* (a picker, grouped if the deck defines groups; for AWS it also holds the *High-yield topics only* switch: the highest-weight topics without low-priority cards, also applied to practice questions), *Tags*, and *Only weak cards* (missed at least as often as known). The **deck menu** (top left: the deck's icon and name) switches decks; each keeps its own progress. **Study / Browse / Stats** are in the header, and in a tab bar at the bottom on a phone.
+**Filters** (Home → Focus on): *Topics* / *Levels* (a picker, grouped if the deck defines groups; for AWS it also holds the *High-yield topics only* switch: the highest-weight topics without low-priority cards, also applied to practice questions), *Tags*, and *Only weak cards* (missed at least as often as known). The **deck menu** (top left: the deck's icon and name) switches decks; each keeps its own progress. **Study / Browse / Stats** (plus **Verbs** on a language deck) are in the header, and in a tab bar at the bottom on a phone.
 
 **On the flipped card:** the answer, a short **Why** (the reasoning, and how the exam tests it), and a button with the page it comes from (for example *Guide p.17*). The button opens that page of the study guide in a popup, with arrows for the neighbouring pages and tap to zoom.
 
@@ -56,6 +56,16 @@ Decks with `"kind": "vocab"` in `deck.json` study words:
 - **Try a sentence** (language decks only): tap the round 🎤 in the card's bottom-right corner and a panel slides up over the lower half of the card and starts listening; say one sentence with the word and it is checked as soon as you stop talking (tap 🎤 again for a new take, which replaces the text). You can also type in the panel and press Enter; `C` opens it to type, `Esc` or ✕ closes it, and a new card closes it too. An an AI model on Amazon Bedrock answers *Correct* / *Almost* / *Not quite*, with a corrected sentence, a more natural one when it helps, and a one-line explanation (in English for English, in Italian for French). The API looks the card up itself (`POST /api/check/{deck}`, `api/check.mjs`, Bedrock Converse with a JSON schema); sentences are capped at 300 characters. The model is `CHECK_MODEL` in `infra/config.env`: Kimi K3.1 (`global.moonshotai.kimi-k3.1`), which needs no sign-up form and was the best of the open models at Italian learners' traps such as *eventually* / *eventualmente*. A Claude model (`anthropic.claude-haiku-5-5`) works too once the account has Anthropic access. Locally (no API) a stub answers, to try the screen.
 - **Words with slots**: `[something]` / `[somebody]` show without brackets in a light italic. Verb forms have a colour of their own, always the same: *doing* teal, *to do* violet (`src/lib/headword.ts`). Cards with a verb pattern carry the `ing-form` / `to-infinitive` tags (Tags → Verb pattern), set by the importer from the word and its "Pattern: … + -ing" notes, and show a matching *+ -ing* / *+ to do* label on the back.
 - **Review ladder**: 10 min after a miss, then 1 day → 3 days → 1 week → 2 weeks → 1 month → 3 months; mastered from 2 weeks. A miss on a word at 1 week or more only drops it two steps (it comes back in 10 minutes, then resumes from there), so one slip doesn't throw away months.
+
+### Verbs tab (English, French)
+
+Vocabulary decks get a fourth tab, **Verbs**, with every verb found in the deck's cards (`src/lib/verbs.ts`): in English the head verb of each *verb* and *phrasal verb* card (*come up with* → come; 263 verbs), in French each card whose word is an infinitive (*avoir besoin de* → avoir; 148 verbs; nouns and adjectives in -er/-ir stay out because their Italian translation isn't an infinitive).
+
+- **One verb** (tap it): French shows a tense at a time (*Présent, Passé composé, Imparfait, Futur, Conditionnel, Subjonctif, Impératif*), a row per person, with the group (*1er/2e/3e groupe*) and the auxiliary; être verbs agree (*allé(e)s*), pronominal verbs come with their pronoun (*je me suis levé(e)*, *lève-toi*). English shows the five forms (base, he/she/it, past, past participle, -ing) with how the ending sounds (*-ed* /t/, /d/ or /ɪd/; *-s* /s/, /z/ or /ɪz/), then the verb in use (*she has addressed*). *Hide* blanks the forms to test yourself; tap one to see it.
+- **Listening**: every form has a 🔊, a tense or the three forms (*go · went · gone*) can be played in one go, and the speed follows the deck's voice speed. These are read by **Amazon Polly** (neural voices Danielle, en-US, and Léa, fr-FR) through `POST /api/speak` (`api/speak.mjs`), not by the browser, because Polly takes hints: each English form is marked as a verb or a past form (`<w role="amazon:VB">` / `amazon:VBD`), so *address* is /əˈdrɛs/ and not the noun /ˈædrɛs/, *read* in the past is /rɛd/, *wind* (up) is /waɪnd/, *wound* is /waʊnd/, *bow* (out) is /baʊ/, *tear* (down) is /tɛr/. In French the pronoun gives the context, and the few forms Polly still reads as another word get their exact sounds (`FR_SOUNDS` in `src/lib/verbs.ts`: *nous portions* is /pɔʁ.tjɔ̃/, not the noun /pɔʁ.sjɔ̃/). Every form was checked against Polly's speech marks (the mouth shapes it chose): the hints changed 13 English forms, all for the better, and *portions* was the only French miss among 364 risky forms (*-tions*/*-tiez* after a t, every *ils … -ent*). Each phrase is fetched once and kept in the browser (Cache Storage). Without the API the browser's voice reads the same words, without the hints.
+- **From a card**: the back of every card with a verb (*praise somebody*, *come up with*, *avoir besoin de*) has a *Conjugate* / *Conjuguer* button next to the flag (`V`), which opens the same forms over the card; *suggest / recommend* lets you switch between its two verbs. Closing it brings back the card, still turned.
+- **Practice** (*Write* or *Listen*): a random verb (irregular ones three times as often), tense and person; write the form after the subject shown (*nous ___*, *she has ___*). *Listen* plays the form and you write what you hear. Accents missing gives *Almost*; *allé*, *allée* and *allé(e)* are all right; curly apostrophes, capitals and typing the subject again don't matter. The right form is read after each answer. The chips choose the tenses (French) or forms (English), kept per deck. From a verb, *Practice this verb* / *Listen to it* drills only that one. Practice doesn't touch the cards' schedule.
+- The conjugations are generated, not stored: `src/lib/conjugate/fr.ts` (regular -er verbs with their spelling changes, -ir like *finir*, -re like *vendre*, and the irregular ones from their principal parts; a verb it doesn't know gives nothing rather than a guess) and `src/lib/conjugate/en.ts` (American forms first: *gotten*, *dove*, *practiced*, *marshaled*). New verbs in the deck show up by themselves; a new French irregular verb needs its principal parts in `fr.ts`.
 
 ## Your progress
 
@@ -148,7 +158,8 @@ Browser ── https://flashcards.zattra.dev ── CloudFront ─┬─ /*     
                                                                              ├─ POST /api/progress/{deck}/ops    (answers, undo, practice, flags, reset)
                                                                              ├─ PUT /api/progress/{deck}         (merge: import / migration)
                                                                              ├─ GET /api/source/{deck}/{page}    → S3 (private): source page images
-                                                                             └─ POST /api/check/{deck}           → Bedrock (sentence check)
+                                                                             ├─ POST /api/check/{deck}           → Bedrock (sentence check)
+                                                                             └─ POST /api/speak                  → Polly (verb forms read aloud)
 Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
          The pool's pre sign-up Lambda only lets allowlisted emails create an account;
          the API Lambda checks the email again.
@@ -161,7 +172,7 @@ Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Dev server (no sign-in, local decks) |
+| `npm run dev` | Dev server (no sign-in, local decks; the verb voice calls Polly with your local AWS credentials, or falls back to the browser's voice) |
 | `npm test` | Unit tests (Vitest for the app, `node --test` for the API logic and the WordTheme importer) |
 | `npm run deck:check` | Validate the decks |
 | `npm run build` | Type-check and build to `dist/` |
@@ -171,7 +182,7 @@ Sign-in: Cognito user pool (shared with nestboard), Google only, PKCE.
 
 ## Costs and upkeep
 
-At personal scale it costs close to nothing: everything is pay-per-request and inside the free tiers, and the hosted zone and certificate are shared with nestboard. Every couple of years AWS deprecates the Lambda Node.js runtime; bump `Runtime` in the template and redeploy. To remove everything: `aws cloudformation delete-stack --stack-name flashcards`. Empty the bucket first. The progress table is kept on purpose (`DeletionPolicy: Retain`).
+At personal scale it costs close to nothing: everything is pay-per-request and inside the free tiers, and the hosted zone and certificate are shared with nestboard. Polly's neural voices cost $16 per million characters (a verb form is about 15 characters, and each one is fetched once per browser), so even daily practice stays well under a dollar a month. Every couple of years AWS deprecates the Lambda Node.js runtime; bump `Runtime` in the template and redeploy. To remove everything: `aws cloudformation delete-stack --stack-name flashcards`. Empty the bucket first. The progress table is kept on purpose (`DeletionPolicy: Retain`).
 
 ## UI building blocks
 

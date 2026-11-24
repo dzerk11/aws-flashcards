@@ -13,6 +13,8 @@
 //                                   read from a private bucket
 //   POST /api/check/{deck}          { cardId, sentence }: an AI model judges a sentence written with the
 //                                   card's word (vocabulary decks; see check.mjs)
+//   POST /api/speak                 { lang, parts, rate }: verb forms read by Amazon Polly as MP3, with
+//                                   hints so "address" (verb) and "read" (past) sound right (speak.mjs)
 //
 // The authorizer has already checked the token's signature, expiry, issuer and audience.
 // The email allowlist is checked again here as defence in depth (the user pool is shared).
@@ -23,6 +25,7 @@ import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dyn
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { applyOps, emptyProgress, isProgress, mergeProgress } from './progress.mjs'
 import { CheckError, MAX_SENTENCE, checkSentence } from './check.mjs'
+import { SpeakError, buildSsml, synthesize } from './speak.mjs'
 
 const decks = JSON.parse(readFileSync(new URL('./decks.json', import.meta.url), 'utf8'))
 const decksGz = gzipSync(JSON.stringify(decks)).toString('base64')
@@ -110,6 +113,24 @@ export const handler = async (event) => {
       headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', 'cache-control': 'private, no-store' },
       isBase64Encoded: true,
       body: decksGz,
+    }
+  }
+
+  if (event.routeKey === 'POST /api/speak') {
+    const { data, error } = readBody(event)
+    if (error) return error
+    try {
+      const audio = await synthesize(buildSsml(data))
+      return {
+        statusCode: 200,
+        // The same request always gives the same audio; the browser keeps its own copy too.
+        headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=31536000' },
+        isBase64Encoded: true,
+        body: audio.toString('base64'),
+      }
+    } catch (e) {
+      if (e instanceof SpeakError) return json(e.status, { error: e.message })
+      throw e
     }
   }
 

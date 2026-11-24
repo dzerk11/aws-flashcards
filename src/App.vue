@@ -9,15 +9,25 @@ import StudyView from '@/views/StudyView.vue'
 import StatsView from '@/views/StatsView.vue'
 import PracticeView from '@/views/PracticeView.vue'
 import BrowseView from '@/views/BrowseView.vue'
+import VerbsView from '@/views/VerbsView.vue'
+import ConjugateView from '@/views/ConjugateView.vue'
+import { hasVerbs } from '@/lib/verbDeck'
 import DeckMenu from '@/components/DeckMenu.vue'
 
-/** The three places; studying, random and practice are full-screen sessions without the tab bar. */
-const TABS = [
+/**
+ * The places, plus Verbs on vocabulary decks; studying, random, practice and conjugation practice
+ * are full-screen sessions without the tab bar.
+ */
+const ALL_TABS = [
   { id: 'home', label: 'Study', icon: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 14.5v-8ZM8 20h8' },
   { id: 'browse', label: 'Browse', icon: 'M5 5h14M5 10h14M5 15h9M5 20h6' },
+  { id: 'verbs', label: 'Verbs', icon: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-7ZM8.5 8.5h7M8.5 12h4' },
   { id: 'stats', label: 'Stats', icon: 'M5 20V11M12 20V5M19 20v-6' },
 ] as const
-const tab = computed(() => TABS.find((t) => t.id === route.value)?.id ?? null)
+const TABS = computed(() => ALL_TABS.filter((t) => t.id !== 'verbs' || hasVerbs.value))
+/** The Verbs pages on a deck without verbs (after switching decks) show Home instead. */
+const verbsGone = computed(() => (route.value === 'verbs' || route.value === 'conjugate') && !hasVerbs.value)
+const tab = computed(() => (verbsGone.value ? 'home' : (TABS.value.find((t) => t.id === route.value)?.id ?? null)))
 const inSession = computed(() => tab.value === null)
 const offsetLabel = computed(() => `${Math.round(timeOffset.value / MINUTE)} min`)
 const menuOpen = ref(false)
@@ -139,11 +149,13 @@ onMounted(async () => {
       </div>
 
       <template v-else-if="deck">
-        <HomeView v-if="route === 'home'" />
+        <HomeView v-if="route === 'home' || verbsGone" />
         <StudyView v-else-if="route === 'study'" :key="`srs-${deck.id}`" mode="srs" />
         <StudyView v-else-if="route === 'random'" :key="`random-${deck.id}`" mode="random" />
         <PracticeView v-else-if="route === 'practice'" :key="`practice-${deck.id}`" />
         <BrowseView v-else-if="route === 'browse'" :key="`browse-${deck.id}`" />
+        <VerbsView v-else-if="route === 'verbs'" :key="`verbs-${deck.id}`" />
+        <ConjugateView v-else-if="route === 'conjugate'" :key="`conjugate-${deck.id}`" />
         <StatsView v-else />
       </template>
     </main>
@@ -151,7 +163,8 @@ onMounted(async () => {
     <!-- Phone: the sections as a tab bar at the bottom, out of the way while studying. -->
     <nav
       v-if="status === 'ready' && !inSession"
-      class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-line bg-bg/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+      class="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-bg/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+      :class="TABS.length === 4 ? 'grid-cols-4' : 'grid-cols-3'"
       aria-label="Sections"
     >
       <button

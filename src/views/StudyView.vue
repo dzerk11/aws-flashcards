@@ -10,6 +10,8 @@ import SourceSheet from '@/components/SourceSheet.vue'
 import VocabCard from '@/components/VocabCard.vue'
 import FlagSheet from '@/components/FlagSheet.vue'
 import SentenceCheck from '@/components/SentenceCheck.vue'
+import VerbSheet from '@/components/VerbSheet.vue'
+import { deckVerbs } from '@/lib/verbDeck'
 import { checkAvailable } from '@/lib/check'
 
 const props = defineProps<{ mode: Mode }>()
@@ -23,6 +25,9 @@ const recent: string[] = []
 const done = ref(0)
 const sourceOpen = ref(false)
 const flagOpen = ref(false)
+/** The verbs in the current card ("suggest / recommend" has two), for its Conjugate button. */
+const cardVerbs = computed(() => (current.value ? deckVerbs.value.filter((v) => v.cards.some((c) => c.id === current.value!.id)) : []))
+const verbOpen = ref(false)
 /** The keyboard shortcuts, behind a ⌨ button on larger screens. */
 const keysOpen = ref(false)
 const keysRoot = ref<HTMLElement>()
@@ -105,7 +110,7 @@ watch(tick, () => {
 })
 
 function onKey(e: KeyboardEvent) {
-  if (e.metaKey || e.ctrlKey || e.altKey || sourceOpen.value || flagOpen.value) return
+  if (e.metaKey || e.ctrlKey || e.altKey || sourceOpen.value || flagOpen.value || verbOpen.value) return
   // Typing a sentence: the keys are text, not shortcuts.
   if ((e.target as HTMLElement | null)?.closest?.('input, textarea, [contenteditable]')) return
   const k = e.key.toLowerCase()
@@ -114,6 +119,7 @@ function onKey(e: KeyboardEvent) {
     if (k === 'h' && !flipped.value) return vocabCard.value?.toggleHint()
     if (k === 'e' && flipped.value) return vocabCard.value?.toggleExamples()
     if (k === 'f' && flipped.value) return void (flagOpen.value = true)
+    if (k === 'v' && flipped.value && cardVerbs.value.length) return void (verbOpen.value = true)
     if (k === 'c' && canCheck.value) {
       e.preventDefault()
       return sentenceBox.value?.openToType()
@@ -173,6 +179,7 @@ onBeforeUnmount(() => {
               <dt><span class="kbd">H</span></dt><dd>hint</dd>
               <dt><span class="kbd">E</span></dt><dd>examples</dd>
               <dt><span class="kbd">F</span></dt><dd>flag</dd>
+              <dt><span class="kbd">V</span></dt><dd>verb forms</dd>
             </template>
             <template v-if="canCheck"><dt><span class="kbd">C</span></dt><dd>write a sentence</dd></template>
             <template v-else-if="page"><dt><span class="kbd">G</span></dt><dd>source page</dd></template>
@@ -199,8 +206,10 @@ onBeforeUnmount(() => {
           :direction="prefs.direction"
           :flagged="flagged"
           :fab-space="canCheck"
+          :verb="cardVerbs.length > 0"
           class="card-in flex-1"
           @flag="flagOpen = true"
+          @conjugate="verbOpen = true"
           @flip="flipped = !flipped"
         />
         <FlashCard
@@ -252,5 +261,6 @@ onBeforeUnmount(() => {
 
     <SourceSheet :open="sourceOpen" :page="page" @close="sourceOpen = false" />
     <FlagSheet :open="flagOpen" :card="current" @close="flagOpen = false" />
+    <VerbSheet :open="verbOpen" :verbs="cardVerbs" :practice="false" @close="verbOpen = false" />
   </div>
 </template>

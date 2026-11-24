@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
@@ -9,7 +10,7 @@ export default defineConfig(({ mode }) => {
   // With Cognito configured, decks come from the API: keep the card files out of the bundle.
   const usesApi = !!env.VITE_COGNITO_CLIENT_ID
   return {
-    plugins: [vue(), tailwindcss(), localSourcePages()],
+    plugins: [vue(), tailwindcss(), localSourcePages(), ...(usesApi ? [] : [localSpeech()])],
     resolve: {
       alias: {
         '@local-decks': path.resolve(import.meta.dirname, usesApi ? './src/lib/localDecks.stub.ts' : './src/lib/localDecks.ts'),
@@ -38,6 +39,37 @@ function localSourcePages(): Plugin {
         }
         res.setHeader('content-type', 'image/png')
         res.end(readFileSync(file))
+      })
+    },
+  }
+}
+
+/**
+ * Dev only, without sign-in: answers POST /api/speak like the API Lambda, calling Amazon Polly with
+ * the local AWS credentials. Without credentials it answers 503 and the app uses the browser's voice.
+ */
+function localSpeech(): Plugin {
+  return {
+    name: 'local-speech',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/speak', async (req, res) => {
+        const send = (status: number, body: Buffer | string, type = 'application/json') => {
+          res.statusCode = status
+          res.setHeader('content-type', type)
+          res.end(body)
+        }
+        if (req.method !== 'POST') return send(405, '{"error":"POST only"}')
+        let raw = ''
+        for await (const chunk of req) raw += chunk
+        // Loaded here, not at the top, so the dev server starts without the AWS SDK loaded.
+        const speak = await import(pathToFileURL(path.resolve(import.meta.dirname, 'api/speak.mjs')).href)
+        try {
+          send(200, await speak.synthesize(speak.buildSsml(JSON.parse(raw))), 'audio/mpeg')
+        } catch (e) {
+          const err = e as { status?: number; message?: string }
+          send(err.status ?? 503, JSON.stringify({ error: err.message ?? 'Polly unavailable' }))
+        }
       })
     },
   }

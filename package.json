@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run && node --test api/progress.test.mjs api/check.test.mjs scripts/wordtheme.test.mjs",
+    "test": "vitest run && node --test api/progress.test.mjs api/check.test.mjs api/speak.test.mjs scripts/wordtheme.test.mjs",
     "deck:check": "node scripts/validate-deck.mjs",
     "deploy": "bash scripts/deploy.sh"
   },
@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@aws-sdk/client-bedrock-runtime": "3.1175.0",
+    "@aws-sdk/client-polly": "3.1175.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.11",
