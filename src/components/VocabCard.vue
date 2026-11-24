@@ -1,47 +1,38 @@
-<script lang="ts">
-import { ref as shared } from 'vue'
-/** Whether "More" is open; shared by every card in this session. */
-const moreOpen = shared(false)
-</script>
-
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef, watch } from 'vue'
-import type { Card, CardState, Direction } from '@/types'
+import { computed, onMounted, ref, watch } from 'vue'
+import type { Card, Direction } from '@/types'
 import { deck, prefs, showsTranslation } from '@/lib/app'
-import { useSwipe } from '@/lib/useSwipe'
 import { gapped } from '@/lib/hint'
 import { PATTERNS } from '@/lib/headword'
 import { speak, stopSpeaking } from '@/lib/speech'
-import CardMeter from './CardMeter.vue'
 import SpeakButton from './SpeakButton.vue'
 import Headword from './Headword.vue'
 
 // A word card. The front depends on the direction (definition → word, translation → word, word → meaning);
 // the back has everything: the word with its pronunciation, translation, definition, notes and examples,
 // each in the deck's language with its own 🔊.
-const props = defineProps<{ card: Card; state?: CardState; flipped: boolean; direction: Direction; flagged: boolean }>()
-const emit = defineEmits<{ flip: []; answer: [knew: boolean]; flag: [] }>()
-
-const { down, move, up, click, tint, style } = useSwipe(toRef(props, 'flipped'), {
-  answer: (knew) => emit('answer', knew),
-  flip: () => emit('flip'),
-})
+// fabSpace: room at the bottom for the floating 🎤 (the sentence check), so it never covers text.
+const props = defineProps<{ card: Card; flipped: boolean; direction: Direction; flagged: boolean; fabSpace?: boolean }>()
+const emit = defineEmits<{ flip: []; flag: [] }>()
 
 const lang = computed(() => deck.value?.lang ?? 'en-US')
 
-// The back shows the essentials (word, translation, definition, one example); notes and the other
-// examples are behind "More". Once opened it stays open for the next cards, until closed.
-const extraExamples = computed(() => props.card.examples?.slice(1) ?? [])
+// The back keeps the word and translation on top; below, the meaning with its notes right under it
+// (the notes often finish the meaning: a figurative sense, the register, a trap). The examples, which
+// are looked at less often, wait behind a tab (or, without a definition, a button).
+const examples = computed(() => props.card.examples ?? [])
 const notes = computed(() => props.card.notes ?? [])
+const hasDefinition = computed(() => !!props.card.definition)
+type Tab = 'meaning' | 'examples'
+const tab = ref<Tab>('meaning')
+/** E: the examples, and back. */
+function toggleExamples() {
+  if (!examples.value.length) return
+  tab.value = tab.value === 'examples' ? 'meaning' : 'examples'
+}
 // "+ -ing" / "+ to do", from the Verb pattern tags.
 const patterns = computed(() => PATTERNS.filter((p) => props.card.tags.includes(p.tag)))
 const genderTitle = computed(() => ({ m: 'masculin', f: 'féminin', 'm pl': 'masculin pluriel', 'f pl': 'féminin pluriel', 'm/f': 'masculin ou féminin' })[props.card.gender ?? ''] ?? '')
-const moreLabel = computed(() => {
-  const parts: string[] = []
-  if (extraExamples.value.length) parts.push(`${extraExamples.value.length} more example${extraExamples.value.length === 1 ? '' : 's'}`)
-  if (notes.value.length) parts.push(`${notes.value.length} note${notes.value.length === 1 ? '' : 's'}`)
-  return parts.join(' · ')
-})
 const frontText = computed(() => {
   const c = props.card
   // Many definitions mention the word itself, so it's blanked on the front.
@@ -73,34 +64,24 @@ watch(
 onMounted(() => {
   if (props.flipped && prefs.value.autoSpeak) sayWord()
 })
-defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(props.card.definition, lang.value, { voice: prefs.value.voice, rate: prefs.value.rate }), toggleHint: () => (hintShown.value = !hintShown.value) })
+defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(props.card.definition, lang.value, { voice: prefs.value.voice, rate: prefs.value.rate }), toggleHint: () => (hintShown.value = !hintShown.value), toggleExamples })
 </script>
 
 <template>
-  <div
-    class="relative w-full select-none touch-pan-y [perspective:1600px]"
-    :style="style"
-    @pointerdown="down"
-    @pointermove="move"
-    @pointerup="up"
-    @pointercancel="up"
-    @click="click"
-  >
+  <div class="relative flex w-full flex-col select-none [perspective:1600px]" @click="emit('flip')">
     <div
-      class="relative cursor-pointer transition-transform duration-500 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
+      class="relative flex flex-1 cursor-pointer flex-col transition-transform duration-500 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
       :class="flipped ? '[transform:rotateY(180deg)]' : ''"
     >
       <!-- front: only what you need to recall the word -->
       <section
-        class="tile flex min-h-[340px] flex-col p-6 lg:min-h-[420px] lg:p-10 [backface-visibility:hidden] sm:p-8"
-        :class="flipped ? 'absolute inset-0 overflow-hidden' : 'relative'"
-        :style="{ boxShadow: tint || undefined }"
+        class="tile flex flex-1 min-h-[280px] flex-col p-5 sm:min-h-[340px] lg:min-h-[420px] lg:p-10 [backface-visibility:hidden] sm:p-8"
+        :class="[flipped ? 'absolute inset-0 overflow-hidden' : 'relative', fabSpace ? 'pb-24 sm:pb-28 lg:pb-28' : '']"
       >
         <div class="flex items-center justify-between gap-3">
           <span class="text-[13px] font-medium text-ink-3">{{ card.topic }}</span>
-          <CardMeter :state="state" />
         </div>
-        <div class="my-auto flex flex-col items-center gap-3 py-8 text-center">
+        <div class="my-auto flex flex-col items-center gap-3 py-5 text-center sm:py-8">
           <p
             class="font-semibold leading-snug tracking-tight text-balance whitespace-pre-line"
             :class="direction === 'definition' ? 'text-[22px] sm:text-[25px] lg:text-[28px]' : 'text-[28px] sm:text-[32px] lg:text-[38px]'"
@@ -118,26 +99,27 @@ defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(prop
             <p v-if="hintShown" class="mt-3 max-w-prose rounded-2xl bg-surface-2 px-4 py-2.5 text-[17px] text-ink-2">{{ hint }}</p>
             <button
               v-else
-              class="btn-ghost btn-sm mt-3"
+              class="btn-tinted btn-sm mt-3"
               :tabindex="flipped ? -1 : 0"
               @pointerdown.stop
               @click.stop="hintShown = true"
             >
+              <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 14.5h5M8.5 17h3M10 3a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9Z"/></svg>
               Hint
             </button>
           </template>
         </div>
       </section>
 
-      <!-- back: word, translation, definition, one example; the rest under "More" -->
+      <!-- back: word, translation, then the meaning with its notes; the examples behind a tab -->
       <section
-        class="tile flex min-h-[340px] flex-col p-6 lg:min-h-[420px] lg:p-10 [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-8"
-        :class="flipped ? 'relative' : 'absolute inset-0 overflow-hidden'"
-        :style="{ boxShadow: tint || undefined }"
+        class="tile flex flex-1 min-h-[280px] flex-col p-5 sm:min-h-[340px] lg:min-h-[420px] lg:p-10 [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-8"
+        :class="[flipped ? 'relative' : 'absolute inset-0 overflow-hidden', fabSpace ? 'pb-24 sm:pb-28 lg:pb-28' : '']"
       >
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-[13px] font-medium text-ink-3">{{ card.topic }}</span>
           <button
-            class="btn-ghost btn-sm btn-icon -mt-1 -ml-2"
+            class="btn-ghost btn-sm btn-icon -my-1.5 -mr-2"
             :class="flagged ? 'bg-warn/15 text-warn-ink hover:bg-warn/20 hover:text-warn-ink' : 'text-ink-3'"
             :tabindex="flipped ? 0 : -1"
             :aria-pressed="flagged"
@@ -148,7 +130,6 @@ defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(prop
           >
             <svg viewBox="0 0 20 20" class="h-4 w-4" :fill="flagged ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4.5 17.5v-14m0 0h9l-2 3.5 2 3.5h-9"/></svg>
           </button>
-          <CardMeter :state="state" detail />
         </div>
 
         <div class="mt-2 flex flex-col items-center gap-1 text-center">
@@ -164,36 +145,57 @@ defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(prop
           <p v-if="showsTranslation(card)" class="mt-1 text-[17px] italic text-ink-2 lg:text-[18px]">{{ card.translation }}</p>
         </div>
 
-        <div class="my-auto flex flex-col gap-4 pt-6 pb-2">
-          <div v-if="card.definition" class="flex items-start gap-3">
-            <p class="flex-1 text-[19px] leading-relaxed lg:text-[20px]">{{ card.definition }}</p>
-            <SpeakButton :text="card.definition" />
-          </div>
-          <div v-if="card.examples?.length" class="flex items-center gap-3 border-l-2 border-accent/40 pl-4">
-            <p class="flex-1 text-[17px] italic leading-relaxed text-ink-2 lg:text-[18px]">{{ card.examples[0] }}</p>
-            <SpeakButton :text="card.examples[0]" />
+        <div class="mt-5 flex flex-col gap-3 sm:mt-7 sm:gap-4 [@media(max-height:760px)]:mt-3 [@media(max-height:760px)]:gap-2">
+          <!-- English: Meaning | Examples. -->
+          <div v-if="hasDefinition && examples.length" class="segmented" role="tablist" aria-label="More about the word">
+            <button
+              v-for="t in [{ id: 'meaning', label: 'Meaning' }, { id: 'examples', label: `Examples · ${examples.length}` }] as const"
+              :key="t.id"
+              class="segment h-8 text-[13px]"
+              role="tab"
+              :aria-selected="tab === t.id"
+              :aria-pressed="tab === t.id"
+              :tabindex="flipped ? 0 : -1"
+              @pointerdown.stop
+              @click.stop="tab = t.id"
+            >
+              {{ t.label }}
+            </button>
           </div>
 
-          <template v-if="moreLabel">
-            <div v-if="moreOpen" class="flex flex-col gap-3">
-              <div v-for="(ex, i) in extraExamples" :key="`e${i}`" class="flex items-center gap-3 border-l-2 border-line pl-4">
-                <p class="flex-1 text-[17px] italic leading-relaxed text-ink-2 lg:text-[18px]">{{ ex }}</p>
-                <SpeakButton :text="ex" />
-              </div>
-              <ul v-if="notes.length" class="flex flex-col gap-1.5 rounded-2xl bg-surface-2 px-4 py-3 text-[15px] leading-relaxed text-ink-2 lg:text-[16px]">
-                <li v-for="(n, i) in notes" :key="`n${i}`">{{ n }}</li>
-              </ul>
+          <template v-if="tab === 'meaning' || !hasDefinition">
+            <div v-if="hasDefinition" class="flex items-start gap-3">
+              <p class="flex-1 text-[18px] leading-relaxed sm:text-[19px] lg:text-[20px] [@media(max-height:760px)]:text-[17px] [@media(max-height:760px)]:leading-snug">{{ card.definition }}</p>
+              <SpeakButton :text="card.definition!" />
             </div>
-            <button
-              class="btn-ghost btn-sm self-center"
-              :tabindex="flipped ? 0 : -1"
-              :aria-expanded="moreOpen"
-              @pointerdown.stop
-              @click.stop="moreOpen = !moreOpen"
+            <ul
+              v-if="notes.length"
+              class="flex flex-col gap-1.5 text-[15px] leading-relaxed text-ink-2 lg:text-[16px] [@media(max-height:760px)]:gap-1 [@media(max-height:760px)]:text-[14px] [@media(max-height:760px)]:leading-snug"
+              :class="[hasDefinition ? 'border-t border-line pt-3 [@media(max-height:760px)]:pt-2' : 'rounded-2xl bg-surface-2 px-4 py-3', notes.length > 1 ? 'list-disc pl-4 marker:text-ink-3' : '']"
+              :aria-label="hasDefinition ? 'Notes' : 'Note'"
             >
-              {{ moreOpen ? 'Less' : `More · ${moreLabel}` }}
-            </button>
+              <li v-for="(n, i) in notes" :key="`n${i}`">{{ n }}</li>
+            </ul>
           </template>
+
+          <!-- French (no definition): the note stays, the examples open below it. -->
+          <button
+            v-if="!hasDefinition && examples.length"
+            class="btn-tinted btn-sm self-center"
+            :aria-expanded="tab === 'examples'"
+            :tabindex="flipped ? 0 : -1"
+            @pointerdown.stop
+            @click.stop="toggleExamples"
+          >
+            {{ tab === 'examples' ? 'Hide examples' : `Examples · ${examples.length}` }}
+          </button>
+
+          <div v-if="tab === 'examples'" class="flex flex-col gap-3">
+            <div v-for="(ex, i) in examples" :key="`e${i}`" class="flex items-center gap-3 border-l-2 border-line pl-4">
+              <p class="flex-1 text-[17px] italic leading-relaxed text-ink-2 lg:text-[18px]">{{ ex }}</p>
+              <SpeakButton :text="ex" />
+            </div>
+          </div>
         </div>
       </section>
     </div>

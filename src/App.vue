@@ -51,7 +51,8 @@ onMounted(async () => {
 
 <template>
   <div class="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-10">
-    <header class="sticky top-0 z-20 -mx-4 flex h-[60px] items-center justify-between gap-3 border-b border-transparent bg-bg/80 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+    <!-- A study session gets the whole screen: no app header. -->
+    <header :class="inSession && status === 'ready' ? 'hidden' : ''" class="sticky top-0 z-20 -mx-4 flex h-[60px] items-center justify-between gap-3 border-b border-transparent bg-bg/80 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
       <div class="flex min-w-0 items-center gap-1.5">
         <button v-if="status !== 'ready'" class="btn-ghost gap-2 pl-1.5 text-[17px] text-ink" @click="go('home')">
           <img src="/favicon.svg" alt="" class="h-6 w-6" />
@@ -109,7 +110,7 @@ onMounted(async () => {
       <button class="kbd" @click="timeOffset = 0">reset</button>
     </div>
 
-    <main class="flex flex-1 flex-col" :class="status === 'ready' && !inSession ? 'pb-24 sm:pb-0' : ''">
+    <main class="flex flex-1 flex-col" :class="status === 'ready' && !inSession ? 'pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-0' : ''">
       <div v-if="status === 'loading'" class="m-auto flex flex-col items-center gap-3 text-ink-2">
         <span class="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-accent" />
         Loading your decks…

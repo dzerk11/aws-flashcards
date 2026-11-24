@@ -20,6 +20,10 @@ Parameters:
   AllowedEmails:
     Type: String
     Description: Comma-separated emails the API accepts (checked again in the Lambda)
+  CheckModel:
+    Type: String
+    Default: global.moonshotai.kimi-k3.1
+    Description: Amazon Bedrock model or inference profile for the sentence check (api/check.mjs)
 
 Resources:
   # ---------- Sign-in: a new app client in the existing user pool ----------
@@ -102,6 +106,18 @@ Resources:
               - Effect: Allow
                 Action: s3:GetObject
                 Resource: !Sub '${SourceBucket.Arn}/*'
+        # The sentence check calls the CHECK_MODEL model through Bedrock's Converse API. A cross-region
+        # (eu. / global.) inference profile can run the model in any region, hence the wildcards.
+        - PolicyName: sentence-check
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*'
+                  - 'arn:aws:bedrock:*::foundation-model/*'
+                  - 'arn:aws:bedrock:::foundation-model/*'
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -117,14 +133,15 @@ Resources:
       Runtime: nodejs24.x
       Architectures: [arm64]
       Handler: index.handler
-      MemorySize: 256
-      Timeout: 10
+      MemorySize: 1024 # more CPU too: faster cold starts and deck loading
+      Timeout: 30 # the sentence check waits for the model
       Role: !GetAtt ApiFunctionRole.Arn
       Environment:
         Variables:
           TABLE_NAME: !Ref ProgressTable
           SOURCE_BUCKET: !Ref SourceBucket
           ALLOWED_EMAILS: !Ref AllowedEmails
+          CHECK_MODEL: !Ref CheckModel
       # Placeholder: scripts/deploy.sh uploads the real code (api/index.mjs + the decks)
       Code:
         ZipFile: |
@@ -196,6 +213,15 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: GET /api/source/{deck}/{page}
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${ApiIntegration}'
+
+  RouteCheck:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /api/check/{deck}
       AuthorizationType: JWT
       AuthorizerId: !Ref JwtAuthorizer
       Target: !Sub 'integrations/${ApiIntegration}'

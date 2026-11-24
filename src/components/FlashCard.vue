@@ -1,53 +1,33 @@
 <script setup lang="ts">
-import { toRef } from 'vue'
-import type { Card, CardState } from '@/types'
-import { useSwipe } from '@/lib/useSwipe'
-import CardMeter from './CardMeter.vue'
+import type { Card } from '@/types'
 
-const props = defineProps<{ card: Card; state?: CardState; flipped: boolean; sourcePage?: number | null }>()
-const emit = defineEmits<{ flip: []; answer: [knew: boolean]; source: [] }>()
-
-const { down, move, up, click, tint: swipeTint, style } = useSwipe(toRef(props, 'flipped'), {
-  answer: (knew) => emit('answer', knew),
-  flip: () => emit('flip'),
-})
+defineProps<{ card: Card; flipped: boolean; sourcePage?: number | null }>()
+const emit = defineEmits<{ flip: []; source: [] }>()
 </script>
 
 <template>
-  <div
-    class="relative w-full select-none touch-pan-y [perspective:1600px]"
-    :style="style"
-    @pointerdown="down"
-    @pointermove="move"
-    @pointerup="up"
-    @pointercancel="up"
-    @click="click"
-  >
+  <div class="relative flex w-full flex-col select-none [perspective:1600px]" @click="emit('flip')">
     <div
-      class="relative cursor-pointer transition-transform duration-500 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
+      class="relative flex flex-1 cursor-pointer flex-col transition-transform duration-500 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]"
       :class="flipped ? '[transform:rotateY(180deg)]' : ''"
     >
       <!-- front -->
       <section
-        class="tile flex min-h-[320px] flex-col p-6 lg:min-h-[440px] lg:p-12 [backface-visibility:hidden] sm:min-h-[360px] sm:p-8"
+        class="tile flex flex-1 min-h-[320px] flex-col p-6 lg:min-h-[440px] lg:p-12 [backface-visibility:hidden] sm:min-h-[360px] sm:p-8"
         :class="flipped ? 'absolute inset-0 overflow-hidden' : 'relative'"
-        :style="{ boxShadow: swipeTint || undefined }"
       >
         <div class="flex items-start justify-between gap-3 text-[13px] font-medium">
           <span class="text-ink-2">{{ card.topic }}</span>
-          <CardMeter :state="state" detail />
         </div>
         <p class="my-auto py-6 text-center text-[24px] font-semibold leading-snug tracking-tight text-balance sm:text-[28px] lg:text-[34px]">
           {{ card.front }}
         </p>
-        <p class="text-center text-[14px] text-ink-3">Tap or press <span class="kbd">Space</span> to reveal</p>
       </section>
 
       <!-- back -->
       <section
-        class="tile flex min-h-[320px] flex-col p-6 lg:min-h-[440px] lg:p-12 [backface-visibility:hidden] [transform:rotateY(180deg)] sm:min-h-[360px] sm:p-8"
+        class="tile flex flex-1 min-h-[320px] flex-col p-6 lg:min-h-[440px] lg:p-12 [backface-visibility:hidden] [transform:rotateY(180deg)] sm:min-h-[360px] sm:p-8"
         :class="flipped ? 'relative' : 'absolute inset-0 overflow-hidden'"
-        :style="{ boxShadow: swipeTint || undefined }"
       >
         <div class="flex items-center justify-between gap-3 text-[13px] font-medium text-ink-2">
           <span class="min-w-0 truncate">{{ card.front }}</span>

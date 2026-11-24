@@ -18,6 +18,8 @@
   --color-good-ink: var(--good-ink);
   --color-bad-ink: var(--bad-ink);
   --color-warn-ink: var(--warn-ink);
+  --color-good-fill: var(--good-fill);
+  --color-bad-fill: var(--bad-fill);
   --color-ing: var(--ing);
   --color-toinf: var(--toinf);
 }
@@ -41,6 +43,9 @@
   --good-ink: #1e7b35;
   --bad-ink: #d70015;
   --warn-ink: #c93400;
+  /* Answer buttons: solid fills with white text (5:1 or better), the same in both themes. */
+  --good-fill: #1e7b35;
+  --bad-fill: #d70015;
   /* Verb patterns: "+ -ing" teal, "+ to do" violet. Kept apart from the status colours. */
   --ing: #0b7268;
   --toinf: #7c3aed;
@@ -126,6 +131,13 @@ body {
   --btn-px: 1.5rem;
   --btn-fs: 17px;
 }
+/* Study session: big targets for the answers and the microphone. */
+@utility btn-xl {
+  --btn-h: 4.5rem;
+  --btn-px: 1.75rem;
+  --btn-fs: 20px;
+  --btn-gap: 0.625rem;
+}
 @utility btn-sm {
   --btn-h: 2.25rem;
   --btn-px: 0.875rem;
@@ -159,10 +171,10 @@ body {
   @apply btn bg-accent/10 text-accent hover:bg-accent/16;
 }
 @utility btn-good {
-  @apply btn bg-good/14 text-good-ink hover:bg-good/20;
+  @apply btn bg-good-fill text-white hover:brightness-110;
 }
 @utility btn-bad {
-  @apply btn bg-bad/12 text-bad-ink hover:bg-bad/18;
+  @apply btn bg-bad-fill text-white hover:brightness-110;
 }
 
 /* A toggle that filters (tags, topics, reasons): filled when on. */
@@ -224,6 +236,19 @@ body {
 }
 @utility kbd {
   @apply rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-ink-2;
+}
+
+/* Each new card in a session settles in, instead of popping. */
+@media (prefers-reduced-motion: no-preference) {
+  .card-in {
+    animation: card-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
 }
 
 /* iOS-style toggle: <input type="checkbox" class="switch"> */

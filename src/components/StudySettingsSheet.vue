@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { cards, deck, prefs, setPref } from '@/lib/app'
+import { cards, deck, directions, prefs, setPref } from '@/lib/app'
+import type { Direction } from '@/types'
 import { speak, speechSupported, voicesFor } from '@/lib/speech'
 import Sheet from './Sheet.vue'
 
@@ -29,12 +30,22 @@ function rate(r: number) {
   setPref('rate', r)
   speak(sample.value, lang.value, { voice: prefs.value.voice, rate: r })
 }
+const DIRECTION: Record<Direction, string> = { definition: 'Definition', translation: 'Translation', word: 'Word' }
 const toggle = (k: 'showTranslation' | 'autoSpeak', e: Event) => setPref(k, (e.target as HTMLInputElement).checked)
 </script>
 
 <template>
-  <Sheet :open="open" title="Voice and display" :subtitle="`${deck?.name} · saved on this device`" @close="emit('close')">
+  <Sheet :open="open" title="Card and voice" :subtitle="`${deck?.name} · saved on this device`" @close="emit('close')">
     <div class="flex flex-col gap-6">
+      <section v-if="directions.length > 1" class="flex flex-col gap-2">
+        <h3 class="section-label">Show first</h3>
+        <div class="segmented" role="group" aria-label="What the card shows first">
+          <button v-for="d in directions" :key="d" class="segment" :aria-pressed="prefs.direction === d" @click="setPref('direction', d)">
+            {{ DIRECTION[d] }}
+          </button>
+        </div>
+      </section>
+
       <section class="flex flex-col gap-2">
         <h3 class="section-label">On the card</h3>
         <div class="list-group">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { cards, deck, directions, filter, filtered, masteredStep, now, prefs, progress, setPref, tick } from '@/lib/app'
+import { cards, deck, filter, filtered, masteredStep, now, prefs, progress, tick } from '@/lib/app'
 import type { Direction } from '@/types'
 import { counts, dayKey, filterCards, newCardPace, nextSrs, streak } from '@/lib/scheduler'
 import { go } from '@/lib/router'
@@ -52,6 +52,10 @@ const dateLabel = computed(() => {
   void tick.value
   return new Date(now()).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
 })
+/** "12 due · 30 new", leaving out what is zero. */
+const studyDetail = computed(() =>
+  [c.value.due && `${c.value.due} due`, c.value.fresh && `${c.value.fresh} new`].filter(Boolean).join(' · '),
+)
 const unit = computed(() => (deck.value?.kind === 'vocab' ? 'word' : 'card'))
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 /** What matters most right now, as the page title. */
@@ -105,7 +109,7 @@ const tagSummary = computed(() => summary(filter.tags.map(tagLabel), 'Any'))
 const DIRECTION: Record<Direction, string> = { definition: 'Definition', translation: 'Translation', word: 'Word' }
 const settingsSummary = computed(() => {
   const rate = { 0.7: 'Slow', 0.85: 'Relaxed', 1: 'Normal', 1.15: 'Fast' }[prefs.value.rate] ?? 'Normal'
-  return `${prefs.value.autoSpeak ? 'Speaks' : 'Silent'} · ${rate}`
+  return `${DIRECTION[prefs.value.direction]} first · ${prefs.value.autoSpeak ? 'speaks' : 'silent'}${rate === 'Normal' ? '' : ` · ${rate.toLowerCase()}`}`
 })
 
 function resetFilters() {
@@ -117,16 +121,16 @@ function resetFilters() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-7 pt-4 lg:gap-10 lg:pt-10">
+  <div class="flex flex-col gap-4 pt-2 sm:gap-7 sm:pt-4 lg:gap-10 lg:pt-10">
     <!-- What matters now -->
     <header>
-      <h1 class="text-[30px] font-bold leading-tight tracking-tight text-balance lg:text-[38px]">{{ title }}</h1>
-      <p class="mt-1.5 text-[14px] text-ink-2 tabular-nums first-letter:uppercase">{{ metaLine }}</p>
+      <h1 class="text-[24px] font-bold leading-tight tracking-tight text-balance sm:text-[30px] lg:text-[38px]">{{ title }}</h1>
+      <p class="mt-1 text-[14px] sm:mt-1.5 text-ink-2 tabular-nums first-letter:uppercase">{{ metaLine }}</p>
     </header>
 
-    <div class="grid items-start gap-7 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-10">
+    <div class="grid items-start gap-4 sm:gap-7 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-10">
       <!-- Study -->
-      <section class="tile flex flex-col gap-6 p-5 sm:p-7">
+      <section class="tile flex flex-col gap-4 p-4 sm:gap-6 sm:p-7">
         <div class="grid grid-cols-4">
           <div v-for="(m, i) in metrics" :key="m.label" class="text-center" :class="i ? 'border-l border-line' : ''">
             <div class="text-[28px] font-semibold tabular-nums tracking-tight sm:text-[32px]" :class="m.value ? m.cls : 'text-ink-3'">{{ m.value }}</div>
@@ -148,7 +152,7 @@ function resetFilters() {
 
         <div class="flex gap-3">
           <button class="btn-primary btn-lg flex-1" :disabled="!pool.length" @click="go('study')">
-            <template v-if="c.due || c.fresh">Study<span class="font-normal opacity-80">· {{ c.due }} due<template v-if="c.fresh">, {{ c.fresh }} new</template></span></template>
+            <template v-if="c.due || c.fresh">Study<span class="font-normal opacity-80">· {{ studyDetail }}</span></template>
             <template v-else-if="nextIn">All caught up · next in {{ nextIn }}</template>
             <template v-else>Study</template>
           </button>
@@ -159,11 +163,12 @@ function resetFilters() {
         </div>
       </section>
 
-      <div class="flex flex-col gap-7">
+      <div class="flex flex-col gap-4 sm:gap-7">
         <!-- Which cards -->
         <section class="flex flex-col gap-2">
-          <div class="flex h-7 items-center justify-between">
+          <div class="flex h-7 items-center justify-between gap-3">
             <h2 class="section-label">Focus on</h2>
+            <span class="mr-auto text-[13px] text-ink-3 tabular-nums">{{ pool.length === cards.length ? `all ${cards.length} ${unit}s` : `${pool.length} of ${cards.length} ${unit}s` }}</span>
             <button v-if="filtered" class="btn-plain btn-xs mr-1" @click="resetFilters">Reset</button>
           </div>
           <div class="list-group">
@@ -191,27 +196,18 @@ function resetFilters() {
               <input v-model="filter.weakOnly" type="checkbox" class="switch" />
             </label>
           </div>
-          <p class="px-4 text-[13px] text-ink-3 tabular-nums">{{ pool.length === cards.length ? `All ${cards.length} ${unit}s` : `${pool.length} of ${cards.length} ${unit}s` }}</p>
         </section>
 
         <!-- How the card looks (vocabulary) -->
         <section v-if="vocab" class="flex flex-col gap-2">
-          <h2 class="section-label flex h-7 items-center">Card</h2>
+          <h2 class="section-label flex h-7 items-center max-sm:sr-only">Card</h2>
           <div class="list-group">
-            <div class="list-row flex-col items-stretch gap-2.5 py-3.5">
-              <span class="font-medium">Show first</span>
-              <div class="segmented" role="group" aria-label="What the card shows first">
-                <button v-for="d in directions" :key="d" class="segment" :aria-pressed="prefs.direction === d" @click="setPref('direction', d)">
-                  {{ DIRECTION[d] }}
-                </button>
-              </div>
-            </div>
             <button class="list-row-btn" @click="settingsOpen = true">
               <span class="row-icon bg-good/14 text-good-ink">
                 <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
               </span>
-              <span class="flex-1 font-medium">Voice and display</span>
-              <span class="truncate text-[15px] text-ink-2">{{ settingsSummary }}</span>
+              <span class="shrink-0 font-medium whitespace-nowrap">Card and voice</span>
+              <span class="min-w-0 flex-1 truncate text-right text-[15px] text-ink-2">{{ settingsSummary }}</span>
               <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>

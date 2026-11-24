@@ -22,7 +22,8 @@ aws cloudformation deploy \
     HostedZoneId="$HOSTED_ZONE_ID" \
     CertificateArn="$CERTIFICATE_ARN" \
     UserPoolId="$USER_POOL_ID" \
-    AllowedEmails="$ALLOWED_EMAILS"
+    AllowedEmails="$ALLOWED_EMAILS" \
+    CheckModel="$CHECK_MODEL"
 
 output() {
   aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
@@ -38,9 +39,12 @@ POOL_DOMAIN=$(aws cognito-idp describe-user-pool --user-pool-id "$USER_POOL_ID" 
 step "Uploading the API code with the decks"
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
-cp api/index.mjs api/progress.mjs "$BUILD/"
+# One file: the handler with check.mjs and the Bedrock runtime client bundled in (pinned, so the
+# Converse structured-output fields are known). The DynamoDB and S3 clients come with the runtime.
+npx rolldown api/index.mjs --platform node --format esm --minify --no-codeSplitting --file "$BUILD/index.mjs" \
+  --external @aws-sdk/client-dynamodb,@aws-sdk/lib-dynamodb,@aws-sdk/client-s3 > /dev/null
 node scripts/build-decks.mjs "$BUILD/decks.json"
-(cd "$BUILD" && zip -q -r function.zip index.mjs progress.mjs decks.json)
+(cd "$BUILD" && zip -q -r function.zip index.mjs decks.json)
 aws lambda update-function-code --function-name "$FUNCTION" --zip-file "fileb://$BUILD/function.zip" --query 'CodeSize' --output text
 aws lambda wait function-updated-v2 --function-name "$FUNCTION"
 

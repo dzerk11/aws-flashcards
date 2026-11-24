@@ -144,14 +144,11 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 
 <template>
   <div class="mx-auto flex w-full max-w-4xl flex-1 flex-col lg:pt-6">
-    <div class="mb-3 flex h-11 items-center justify-between gap-3 pt-1 text-[14px] text-ink-2">
-      <button class="btn-plain btn-sm -ml-2 pl-1.5" @click="go('home')">
-        <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.5 4.5 7 10l5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Done
-      </button>
-      <span class="font-medium">Browse cards</span>
-      <span class="tabular-nums">{{ shown.length }} shown</span>
-    </div>
+    <!-- A tab of its own, so a large title like Stats instead of a back button. -->
+    <header class="mb-4 flex items-baseline justify-between gap-3 pt-4 lg:pt-2">
+      <h1 class="text-[34px] font-bold leading-tight tracking-tight lg:text-[44px]">Browse</h1>
+      <span class="text-[14px] text-ink-2 tabular-nums">{{ shown.length }} shown</span>
+    </header>
 
     <!-- Topic picker: a scrollable row of chips -->
     <div class="-mx-4 mb-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">

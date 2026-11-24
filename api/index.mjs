@@ -11,6 +11,8 @@
 //                                   of an old browser copy); newest answer per card wins
 //   GET  /api/source/{deck}/{page}  one page of the deck's source (e.g. the study guide) as a PNG,
 //                                   read from a private bucket
+//   POST /api/check/{deck}          { cardId, sentence }: an AI model judges a sentence written with the
+//                                   card's word (vocabulary decks; see check.mjs)
 //
 // The authorizer has already checked the token's signature, expiry, issuer and audience.
 // The email allowlist is checked again here as defence in depth (the user pool is shared).
@@ -20,10 +22,17 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb'
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { applyOps, emptyProgress, isProgress, mergeProgress } from './progress.mjs'
+import { CheckError, MAX_SENTENCE, checkSentence } from './check.mjs'
 
 const decks = JSON.parse(readFileSync(new URL('./decks.json', import.meta.url), 'utf8'))
 const decksGz = gzipSync(JSON.stringify(decks)).toString('base64')
 const deckIds = new Set(decks.map((d) => d.meta.id))
+// Vocabulary cards by deck and id, for the sentence check.
+const vocabCards = new Map(
+  decks
+    .filter((d) => d.meta.kind === 'vocab')
+    .map((d) => [d.meta.id, new Map(d.chapters.flatMap((ch) => ch.cards).map((c) => [c.id, c]))]),
+)
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}))
 const TABLE = process.env.TABLE_NAME
@@ -146,6 +155,25 @@ export const handler = async (event) => {
       if (error) return error
       if (!isProgress(data)) return json(400, { error: 'Not a progress object' })
       return update(userId, deck, ({ progress, applied }) => ({ progress: mergeProgress(progress, data), applied }))
+    }
+
+    case 'POST /api/check/{deck}': {
+      const cards = vocabCards.get(deck)
+      if (!cards) return json(404, { error: 'This deck has no sentence check' })
+      const { data, error } = readBody(event)
+      if (error) return error
+      const card = cards.get(data?.cardId)
+      const sentence = typeof data?.sentence === 'string' ? data.sentence.trim() : ''
+      if (!card) return json(404, { error: 'Unknown card' })
+      if (!sentence || sentence.length > MAX_SENTENCE) {
+        return json(400, { error: `Write a sentence of up to ${MAX_SENTENCE} characters` })
+      }
+      try {
+        return json(200, await checkSentence(card, sentence, decks.find((d) => d.meta.id === deck).meta.lang))
+      } catch (e) {
+        if (e instanceof CheckError) return json(e.status, { error: e.message })
+        throw e
+      }
     }
 
     default:
