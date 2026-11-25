@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanLine, cleanTranslation, cleanWord, convert, patternTags, slug, stateFor, stepForScore } from './wordtheme.mjs'
+import { cleanLine, cleanTranslation, cleanWord, convert, keepOwnCards, patternTags, slug, stateFor, stepForScore } from './wordtheme.mjs'
 
 const DAY = 86_400_000
 const NOW = Date.parse('2026-11-23T08:00:00Z')
@@ -117,4 +117,15 @@ test('patternTags finds -ing and to-do patterns in the word or its notes', () =>
 
 test('cleanWord keeps only the first line of a multi-line word', () => {
   assert.equal(cleanWord('preposition + [doing]\ngood AT solving · interested IN learning\nlook forward TO hearing').word, 'preposition + [doing]')
+})
+
+test('cards added by hand survive a re-import, in their chapter', () => {
+  const chapters = [{ chapter: 1, topic: 'Core', cards: [{ id: 'en-aaaaaaaa' }] }]
+  const old = [
+    { chapter: 1, topic: 'Core', cards: [{ id: 'en-aaaaaaaa' }, { id: 'en-own-flaky' }] },
+    { chapter: 7, topic: 'Gone', cards: [{ id: 'en-own-lost' }, { id: 'en-bbbbbbbb' }] },
+  ]
+  const lost = keepOwnCards(chapters, old, 'en-')
+  assert.deepEqual(chapters[0].cards.map((c) => c.id), ['en-aaaaaaaa', 'en-own-flaky'])
+  assert.deepEqual(lost.map((c) => c.id), ['en-own-lost'])
 })

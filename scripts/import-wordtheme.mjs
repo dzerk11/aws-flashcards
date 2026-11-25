@@ -6,11 +6,12 @@
 // Writes the deck's chapter files (src/data/decks/<deck>/NN-*.json; deck.json is kept as it is) and
 // imports/<deck>-progress.json, which you load once with Stats → Import while that deck is selected.
 // --extras is { "<card id>": { "ipa": "/…/", "tags": [...] } }, e.g. pronunciations and topic tags made
-// in a separate pass. On a re-import, the ipa and tags already in the chapter files are kept.
+// in a separate pass. On a re-import, the ipa and tags already in the chapter files are kept, and so are
+// cards added by hand (id "<prefix>own-…", e.g. "en-own-flaky"), which aren't in WordTheme.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CONFIGS, convert, slug } from './wordtheme.mjs'
+import { CONFIGS, convert, keepOwnCards, slug } from './wordtheme.mjs'
 
 const args = process.argv.slice(2)
 const opt = (name) => {
@@ -34,10 +35,14 @@ const dict = JSON.parse(execFileSync('unzip', ['-p', file, 'dictionary.txt'], { 
 const extras = opt('extras') ? JSON.parse(readFileSync(opt('extras'), 'utf8')) : {}
 
 const chapterFiles = readdirSync(deckDir).filter((f) => f.endsWith('.json') && f !== 'deck.json')
+const oldChapters = chapterFiles.map((f) => JSON.parse(readFileSync(join(deckDir, f), 'utf8')))
 const existing = {}
-for (const f of chapterFiles) for (const c of JSON.parse(readFileSync(join(deckDir, f), 'utf8')).cards) existing[c.id] = c
+for (const ch of oldChapters) for (const c of ch.cards) existing[c.id] = c
 
 const { chapters, progress, topicTags, stats } = convert(dict, deckId, { days: meta.schedule.days, now: Date.now(), extras, existing })
+// Cards added by hand ("en-own-…") aren't in the export: keep them.
+const lost = keepOwnCards(chapters, oldChapters, CONFIGS[deckId].prefix)
+if (lost.length) throw new Error(`No chapter left for these hand-added cards: ${lost.map((c) => c.id).join(', ')}`)
 
 for (const f of chapterFiles) unlinkSync(join(deckDir, f))
 for (const ch of chapters) {

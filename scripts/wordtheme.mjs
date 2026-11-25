@@ -260,6 +260,25 @@ export function convert(dict, deckId, { days, now, extras = {}, existing = {} })
  * The card's progress from its WordTheme score and last review, or null if never studied.
  * Overdue cards are spread over the next 7 days (weak ones over the next day) so they don't all come back at once.
  */
+/**
+ * Cards added by hand, not in WordTheme: their id starts with "<prefix>own-" (e.g. "en-own-flaky").
+ * A re-import rewrites the chapter files from the export, so these are put back in their chapter.
+ * @param chapters the converted chapters (changed in place)
+ * @param oldChapters the chapter files as they were before the import
+ * @returns the cards whose chapter no longer exists
+ */
+export function keepOwnCards(chapters, oldChapters, prefix) {
+  const lost = []
+  for (const old of oldChapters) {
+    for (const card of old.cards.filter((c) => c.id.startsWith(`${prefix}own-`))) {
+      const ch = chapters.find((c) => c.chapter === old.chapter)
+      if (ch) ch.cards.push(card)
+      else lost.push(card)
+    }
+  }
+  return lost
+}
+
 export function stateFor(w, id, { days, now }) {
   const hasScore = typeof w.tm === 'number'
   if (!hasScore && !w.dr) return null

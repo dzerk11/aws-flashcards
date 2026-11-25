@@ -27,6 +27,8 @@ describe('conjugateEn', () => {
     expect(conjugateEn('be')).toMatchObject({ third: 'is', past: ['was', 'were'], participle: ['been'], ing: 'being' })
     expect(conjugateEn('wind')).toMatchObject({ past: ['wound'] })
     expect(conjugateEn('read')).toMatchObject({ past: ['read'], participle: ['read'] })
+    expect(conjugateEn('overthink')).toMatchObject({ past: ['overthought'], irregular: true })
+    expect(conjugateEn('spoon-feed')).toMatchObject({ third: 'spoon-feeds', past: ['spoon-fed'], ing: 'spoon-feeding', irregular: true })
   })
 
   it('head verbs of a card', () => {
@@ -35,5 +37,6 @@ describe('conjugateEn', () => {
     expect(headVerbs('not add up')).toEqual(['add'])
     expect(headVerbs('drive [something] up / down')).toEqual(['drive'])
     expect(headVerbs('show up / turn up')).toEqual(['show', 'turn'])
+    expect(headVerbs('spoon-feed [somebody]')).toEqual(['spoon-feed'])
   })
 })

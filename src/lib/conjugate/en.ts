@@ -123,6 +123,7 @@ override overrode overridden
 oversee oversaw overseen
 oversleep overslept overslept
 overtake overtook overtaken
+overthink overthought overthought
 overthrow overthrew overthrown
 pay paid paid
 plead pleaded/pled pleaded/pled
@@ -275,6 +276,14 @@ const sibVoiceless = (v: string) => !SE_VOICED.has(v) && (!/se$/.test(v) || SE_V
 
 export function conjugateEn(base: string): EnVerb {
   const v = base.trim().toLowerCase()
+  // spoon-feed → spoon-fed: the last part is the verb.
+  const dash = v.lastIndexOf('-')
+  if (dash > 0) {
+    const head = v.slice(0, dash + 1)
+    const e = conjugateEn(v.slice(dash + 1))
+    const pre = (w: string) => head + w
+    return { ...e, base: v, third: pre(e.third), past: e.past.map(pre), participle: e.participle.map(pre), ing: pre(e.ing) }
+  }
   const irr = IRREGULAR.get(v)
   const sound = lastSound(v)
   const s = sound.kind === 'sib' ? 'ɪz' : sound.kind === 'unv' ? 's' : 'z'
@@ -315,7 +324,7 @@ export function headVerbs(front: string): string[] {
     const w = words[0] === 'not' ? words[1] : words[0]
     // "drive up / down": the second half is just another particle.
     if (i > 0 && PARTICLES.has(w)) return
-    if (w && /^[a-z]+$/.test(w) && !out.includes(w)) out.push(w)
+    if (w && /^[a-z]+(?:-[a-z]+)?$/.test(w) && !out.includes(w)) out.push(w)
   })
   return out
 }
