@@ -3,11 +3,13 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { Card } from '@/types'
 import { deck } from '@/lib/app'
 import { checkSentence, MAX_SENTENCE, type CheckResult } from '@/lib/check'
+import { joinTakes, MAX_LISTEN_MS, NOTHING_SAID_MS, SILENCE_MS, takeText } from '@/lib/dictation'
 import SpeakButton from './SpeakButton.vue'
 
 // "Try a sentence": a round 🎤 in the card's bottom-right corner. Tapping it slides a panel up over
 // the lower half of the card and starts listening; the sentence is checked as soon as you stop
 // talking. The panel also takes typing (Enter checks). The word itself is never shown here.
+// ✕, Esc or a tap anywhere outside the panel closes it.
 // Place it inside a `relative` wrapper around the card: the button and the panel position against it.
 const props = defineProps<{ card: Card }>()
 
@@ -73,45 +75,108 @@ function onKey(e: KeyboardEvent) {
 }
 
 /* Dictation with the browser's speech recognition (Chrome, Android), in the deck's language.
-   A new take replaces the text, and the sentence is checked when the take ends. */
-type Recognition = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; abort(): void; onresult: (e: any) => void; onend: () => void; onerror: () => void }
+   It listens until you tap the 🎤 or stay quiet for SILENCE_MS. Chrome ends a take on its own after a
+   pause or a few seconds, so a new take starts straight away and its text is added (lib/dictation.ts).
+   The sentence is checked when listening ends; a new session (tap the 🎤 again) replaces the text. */
+type Recognition = {
+  lang: string
+  interimResults: boolean
+  continuous: boolean
+  start(): void
+  stop(): void
+  abort(): void
+  onresult: (e: any) => void
+  onend: () => void
+  onerror: (e: any) => void
+}
 const Recognizer: (new () => Recognition) | undefined = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
 const listening = ref(false)
 let rec: Recognition | null = null
-let cancelled = false
+/** Why listening is ending: null while it should go on. */
+let stopReason: null | 'user' | 'silence' | 'cancel' | 'error' | 'limit' = null
+let before = ''
+let heard = false
+let startedAt = 0
+let silenceTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Stops listening after `ms` without new words. */
+function armSilence(ms: number) {
+  clearTimeout(silenceTimer)
+  silenceTimer = setTimeout(() => endListening('silence'), ms)
+}
+
+function startTake() {
+  const take = new Recognizer!()
+  rec = take
+  take.lang = deck.value?.lang ?? 'en-US'
+  take.interimResults = true
+  take.continuous = true
+  take.onresult = (e) => {
+    if (rec !== take) return
+    const text = takeText(Array.from(e.results as ArrayLike<any>, (r) => r[0].transcript))
+    if (!text) return
+    heard = true
+    sentence.value = joinTakes(before, text).slice(0, MAX_SENTENCE)
+    armSilence(SILENCE_MS)
+  }
+  take.onerror = (e) => {
+    if (rec !== take) return
+    // No microphone or no permission: stop for good. "no-speech" and "network" just end the take.
+    if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e?.error)) {
+      error.value = french.value ? 'Le micro n’est pas disponible.' : 'The microphone is not available.'
+      stopReason = 'error'
+    }
+  }
+  take.onend = () => {
+    if (rec !== take) return
+    before = sentence.value
+    if (!stopReason && Date.now() - startedAt > MAX_LISTEN_MS) stopReason = 'limit'
+    if (!stopReason) {
+      // Chrome ended the take by itself: keep listening.
+      try {
+        startTake()
+        return
+      } catch {
+        stopReason = 'error'
+      }
+    }
+    rec = null
+    clearTimeout(silenceTimer)
+    listening.value = false
+    if (heard && stopReason !== 'cancel' && stopReason !== 'error') check()
+  }
+  take.start()
+}
+
 function startListening() {
   if (!Recognizer || busy.value || listening.value) return
   sentence.value = ''
   result.value = null
   error.value = ''
-  cancelled = false
-  let heard = false
-  rec = new Recognizer()
-  rec.lang = deck.value?.lang ?? 'en-US'
-  rec.interimResults = true
-  rec.continuous = false
-  rec.onresult = (e) => {
-    heard = true
-    sentence.value = Array.from(e.results as ArrayLike<any>)
-      .map((r) => r[0].transcript)
-      .join('')
-      .slice(0, MAX_SENTENCE)
-  }
-  rec.onerror = () => {}
-  rec.onend = () => {
-    listening.value = false
-    rec = null
-    if (heard && !cancelled) check()
-  }
+  stopReason = null
+  before = ''
+  heard = false
+  startedAt = Date.now()
   listening.value = true
-  rec.start()
+  armSilence(NOTHING_SAID_MS)
+  startTake()
+}
+
+/** Ends listening; the sentence is checked unless it was cancelled (the panel closed, the card changed). */
+function endListening(reason: 'user' | 'silence' | 'cancel') {
+  if (!listening.value) return
+  stopReason = reason
+  clearTimeout(silenceTimer)
+  if (reason === 'cancel') {
+    const r = rec
+    rec = null
+    listening.value = false
+    r?.abort()
+  } else rec?.stop()
 }
 /** Ends the take; with `cancel` it isn't checked (the panel closed or the card changed). */
 function stopListening(cancel = false) {
-  cancelled = cancel
-  if (cancel) rec?.abort()
-  else rec?.stop()
-  if (cancel) listening.value = false
+  endListening(cancel ? 'cancel' : 'user')
 }
 function toggleListening() {
   if (listening.value) stopListening()
@@ -133,7 +198,39 @@ function close() {
   stopListening(true)
   open.value = false
 }
-onBeforeUnmount(() => stopListening(true))
+
+/* A tap outside the panel closes it, and does only that: it doesn't also turn the card or answer it. */
+const panel = ref<HTMLElement>()
+let swallowUntil = 0
+let unlisten: ReturnType<typeof setTimeout> | undefined
+function onPointerDown(e: PointerEvent) {
+  if (!open.value || panel.value?.contains(e.target as Node)) return
+  close()
+  swallowUntil = Date.now() + 800
+}
+function onClick(e: MouseEvent) {
+  if (Date.now() > swallowUntil) return
+  swallowUntil = 0
+  e.stopPropagation()
+  e.preventDefault()
+}
+watch(open, (o) => {
+  if (o) {
+    clearTimeout(unlisten)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('click', onClick, true)
+  } else {
+    document.removeEventListener('pointerdown', onPointerDown, true)
+    // The click that follows the closing tap still has to be swallowed.
+    unlisten = setTimeout(() => document.removeEventListener('click', onClick, true), 1000)
+  }
+})
+onBeforeUnmount(() => {
+  stopListening(true)
+  clearTimeout(unlisten)
+  document.removeEventListener('pointerdown', onPointerDown, true)
+  document.removeEventListener('click', onClick, true)
+})
 
 defineExpose({ openToType, close, isOpen: () => open.value })
 </script>
@@ -158,6 +255,7 @@ defineExpose({ openToType, close, isOpen: () => open.value })
   >
     <section
       v-if="open"
+      ref="panel"
       class="elevated absolute inset-x-0 bottom-0 z-20 flex max-h-[85%] min-h-[55%] flex-col gap-3 overflow-y-auto rounded-[24px] bg-surface p-4 sm:p-5"
       style="box-shadow: var(--pop-shadow), 0 0 0 1px var(--raised-line)"
       role="dialog"
@@ -173,7 +271,7 @@ defineExpose({ openToType, close, isOpen: () => open.value })
       </header>
 
       <p v-if="!result && !error && !sentence" class="text-[15px] leading-relaxed text-ink-2">
-        {{ french ? 'Dis une phrase avec le mot : elle est vérifiée dès que tu t’arrêtes de parler.' : 'Say a sentence with the word. It’s checked as soon as you stop talking.' }}
+        {{ french ? 'Dis une phrase avec le mot. Touche le 🎤 quand tu as fini, ou fais une pause de quelques secondes.' : 'Say a sentence with the word. Tap the 🎤 when you’re done, or just pause for a few seconds.' }}
       </p>
 
       <p v-if="error" class="rounded-2xl bg-bad/10 px-4 py-3 text-[14px] text-bad-ink">{{ error }}</p>
