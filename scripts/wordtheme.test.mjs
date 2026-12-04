@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanLine, cleanTranslation, cleanWord, convert, keepOwnCards, patternTags, slug, stateFor, stepForScore } from './wordtheme.mjs'
+import { CONFIGS, cleanLine, cleanTranslation, cleanWord, convert, keepOwnCards, patternTags, slug, stateFor, stepForScore } from './wordtheme.mjs'
 
 const DAY = 86_400_000
 const NOW = Date.parse('2026-11-23T08:00:00Z')
@@ -128,4 +128,20 @@ test('cards added by hand survive a re-import, in their chapter', () => {
   const lost = keepOwnCards(chapters, old, 'en-')
   assert.deepEqual(chapters[0].cards.map((c) => c.id), ['en-aaaaaaaa', 'en-own-flaky'])
   assert.deepEqual(lost.map((c) => c.id), ['en-own-lost'])
+})
+
+test('a word split by hand keeps its cards: the import writes only its progress', () => {
+  const split = { ...CONFIGS.english, split: ['en-aaaaaaaa'] }
+  const saved = CONFIGS.english
+  CONFIGS.english = split
+  try {
+    const { chapters, progress } = convert(dict, 'english', { days: DAYS, now: NOW })
+    assert.ok(!chapters.flatMap((c) => c.cards).some((c) => c.id === 'en-aaaaaaaa'))
+    assert.ok(progress.cards['en-aaaaaaaa'])
+    const old = [{ chapter: 1, topic: 'Core', cards: [{ id: 'en-aaaaaaaa', front: 'fed up' }, { id: 'en-own-sick-of', front: 'sick of' }] }]
+    keepOwnCards(chapters, old, 'en-', split.split)
+    assert.deepEqual(chapters[0].cards.map((c) => c.id), ['en-cccccccc', 'en-aaaaaaaa', 'en-own-sick-of'])
+  } finally {
+    CONFIGS.english = saved
+  }
 })

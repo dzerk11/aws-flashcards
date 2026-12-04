@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Headword from '@/components/Headword.vue'
-import { cards, deck, importProgress as importInto, masteredStep, now, progress, resetProgress, tick } from '@/lib/app'
+import { cards, deck, filter, importProgress as importInto, masteredStep, now, progress, resetProgress, sayAvailable, tick } from '@/lib/app'
+import { go } from '@/lib/router'
+import { sayMode } from '@/lib/pronounce'
+import { soundInfo } from '@/lib/sounds'
 import { DAY, dayKey, streak } from '@/lib/scheduler'
 import { downloadProgress, parseProgress } from '@/lib/store'
 
@@ -70,6 +73,23 @@ const weakest = computed(() =>
     .slice(0, 20),
 )
 const open = ref<string | null>(null)
+
+/** Sounds with at least 3 scores, weakest first (Say it). */
+const weakSounds = computed(() =>
+  Object.entries(progress.value.sounds ?? {})
+    .filter(([, s]) => s.n >= 3)
+    .sort((a, b) => a[1].avg - b[1].avg)
+    .slice(0, 5)
+    .map(([ipa, s]) => ({ ipa, avg: Math.round(s.avg), n: s.n, info: soundInfo(ipa) })),
+)
+const soundTags = computed(() => new Set((deck.value?.tags ?? []).map((t) => t.id)))
+
+/** Say it with only the words tagged with this sound. */
+function drill(tag: string) {
+  filter.tags.splice(0, filter.tags.length, tag)
+  sayMode.value = 'word'
+  go('say')
+}
 
 function exportProgress() {
   downloadProgress(deck.value?.id ?? 'deck', progress.value)
@@ -182,6 +202,21 @@ function accColor(a: number | null) {
         </button>
       </div>
       <p v-else class="tile px-5 py-4 text-ink-2">No misses yet.</p>
+    </section>
+
+    <section v-if="sayAvailable">
+      <h2 class="mb-3 text-[20px] font-semibold tracking-tight">Weakest sounds</h2>
+      <div v-if="weakSounds.length" class="tile divide-y divide-line">
+        <div v-for="s in weakSounds" :key="s.ipa" class="flex items-center gap-3 px-5 py-3">
+          <span class="w-12 shrink-0 font-mono text-[18px] font-semibold" :class="accColor(s.avg)">/{{ s.ipa }}/</span>
+          <span class="min-w-0 flex-1 text-[14px]">
+            <span class="block font-medium">{{ s.info ? `as in ${s.info.example}` : 'Sound' }}</span>
+            <span class="block text-[12px] text-ink-3 tabular-nums">average {{ s.avg }} · {{ s.n }} times</span>
+          </span>
+          <button v-if="s.info?.tag && soundTags.has(s.info.tag)" class="btn-tinted btn-sm" @click="drill(s.info.tag)">Drill</button>
+        </div>
+      </div>
+      <p v-else class="tile px-5 py-4 text-ink-2">Use Say it a few times and your weakest sounds show up here.</p>
     </section>
 
     <section class="flex flex-col gap-3 pb-4">

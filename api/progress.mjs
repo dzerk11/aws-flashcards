@@ -12,7 +12,9 @@ export function isProgress(p) {
     p.cards !== null &&
     typeof (p.days ?? {}) === 'object' &&
     typeof (p.practice ?? {}) === 'object' &&
-    typeof (p.flags ?? {}) === 'object'
+    typeof (p.flags ?? {}) === 'object' &&
+    typeof (p.pron ?? {}) === 'object' &&
+    typeof (p.sounds ?? {}) === 'object'
   )
 }
 
@@ -37,15 +39,50 @@ export function mergeProgress(a, b) {
   for (const [id, f] of Object.entries(b.flags ?? {})) {
     if (isFlag(f) && (!flags[id] || f.at > flags[id].at)) flags[id] = f
   }
-  return withExtras({ version: 1, cards, days }, practice, flags)
+  // Pronunciation: per card the one with more attempts (then the newest) wins; per sound the one with more samples.
+  const pron = { ...(a.pron ?? {}) }
+  for (const [id, s] of Object.entries(b.pron ?? {})) {
+    const mine = pron[id]
+    if (isPron(s) && (!mine || s.attempts > mine.attempts || (s.attempts === mine.attempts && s.at > mine.at))) pron[id] = s
+  }
+  const sounds = { ...(a.sounds ?? {}) }
+  for (const [ipa, s] of Object.entries(b.sounds ?? {})) {
+    const mine = sounds[ipa]
+    if (isSound(s) && (!mine || s.n > mine.n || (s.n === mine.n && s.at > mine.at))) sounds[ipa] = s
+  }
+  return withExtras({ version: 1, cards, days }, { practice, flags, pron, sounds })
 }
 
-/** Adds the practice and flag maps only when they have entries, so progress without them keeps its old shape. */
-const withExtras = (p, practice, flags) => ({
-  ...p,
-  ...(Object.keys(practice).length ? { practice } : {}),
-  ...(Object.keys(flags).length ? { flags } : {}),
-})
+/** Adds the optional maps (practice, flags, pron, sounds) only when they have entries, so progress keeps its old shape. */
+const withExtras = (p, extras) => {
+  const out = { ...p }
+  for (const [k, v] of Object.entries(extras)) if (Object.keys(v).length) out[k] = v
+  return out
+}
+
+const isPron = (s) => s && ['last', 'best', 'attempts', 'at'].every((k) => Number.isFinite(s[k]))
+const isSound = (s) => s && ['avg', 'n', 'at'].every((k) => Number.isFinite(s[k]))
+const isScore = (x) => Number.isFinite(x) && x >= 0 && x <= 100
+/** Per-sound scores of one attempt: at most 60 sounds, short IPA keys, scores 0–100. */
+const isSoundScores = (m) =>
+  m && typeof m === 'object' && !Array.isArray(m) && Object.keys(m).length <= 60 && Object.entries(m).every(([k, v]) => k.length <= 4 && isScore(v))
+
+/** The running average of a sound follows the last ~20 attempts, so it shows improvement. */
+export const SOUND_WINDOW = 20
+
+/** A card's pronunciation record after one more attempt (same rule as src/lib/store.ts). */
+export function pronAttempt(prev, score, at) {
+  const p = prev ?? { last: 0, best: 0, attempts: 0, at: 0 }
+  return { last: at >= p.at ? score : p.last, best: Math.max(p.best, score), attempts: p.attempts + 1, at: Math.max(p.at, at) }
+}
+
+/** A sound's running average after one more score (same rule as src/lib/store.ts). */
+export function soundAttempt(prev, score, at) {
+  const p = prev ?? { avg: 0, n: 0, at: 0 }
+  const n = p.n + 1
+  const avg = p.avg + (score - p.avg) / Math.min(n, SOUND_WINDOW)
+  return { avg: Math.round(avg * 10) / 10, n, at: Math.max(p.at, at) }
+}
 
 const isFlag = (f) => f && typeof f.on === 'boolean' && Number.isFinite(f.at)
 
@@ -64,13 +101,17 @@ const isState = (s) =>
  *   undo:   { kind: 'undo',   opId, cardId, state | null, day, knew }  restores the card's previous state and removes the day's count
  *   practice: { kind: 'practice', opId, questionId, correct, at }  records a practice question attempt
  *   flag:   { kind: 'flag', opId, cardId, on, note?, at }  flags a card for fixing (or clears it); the newest wins
- *   reset:  { kind: 'reset',  opId }  clears the deck's progress (cards, days and practice)
+ *   pron:   { kind: 'pron', opId, cardId?, score, sounds, at }  one scored recording: the card's last/best score
+ *           and each sound's running average (sounds: { ipa: score }); a free text has no cardId
+ *   reset:  { kind: 'reset',  opId }  clears the deck's progress (cards, days, practice, flags and pronunciation)
  */
 export function applyOps(progress, applied, ops) {
   const cards = { ...progress.cards }
   const days = { ...progress.days }
   const practice = { ...(progress.practice ?? {}) }
   const flags = { ...(progress.flags ?? {}) }
+  const pron = { ...(progress.pron ?? {}) }
+  const sounds = { ...(progress.sounds ?? {}) }
   const seen = new Set(applied)
   const bump = (day, knew, by) => {
     if (typeof day !== 'string') return
@@ -102,12 +143,12 @@ export function applyOps(progress, applied, ops) {
       }
     } else if (op.kind === 'flag' && typeof op.cardId === 'string' && typeof op.on === 'boolean' && Number.isFinite(op.at)) {
       if (!flags[op.cardId] || op.at >= flags[op.cardId].at) flags[op.cardId] = flagState(op.on, op.at, op.note)
+    } else if (op.kind === 'pron' && isScore(op.score) && isSoundScores(op.sounds) && Number.isFinite(op.at)) {
+      if (typeof op.cardId === 'string') pron[op.cardId] = pronAttempt(pron[op.cardId], op.score, op.at)
+      for (const [ipa, score] of Object.entries(op.sounds)) sounds[ipa] = soundAttempt(sounds[ipa], score, op.at)
     } else if (op.kind === 'reset') {
-      for (const k of Object.keys(cards)) delete cards[k]
-      for (const k of Object.keys(days)) delete days[k]
-      for (const k of Object.keys(practice)) delete practice[k]
-      for (const k of Object.keys(flags)) delete flags[k]
+      for (const m of [cards, days, practice, flags, pron, sounds]) for (const k of Object.keys(m)) delete m[k]
     }
   }
-  return { progress: withExtras({ version: 1, cards, days }, practice, flags), applied: [...seen].slice(-APPLIED_LIMIT) }
+  return { progress: withExtras({ version: 1, cards, days }, { practice, flags, pron, sounds }), applied: [...seen].slice(-APPLIED_LIMIT) }
 }

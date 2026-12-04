@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
   // With Cognito configured, decks come from the API: keep the card files out of the bundle.
   const usesApi = !!env.VITE_COGNITO_CLIENT_ID
   return {
-    plugins: [vue(), tailwindcss(), localSourcePages(), ...(usesApi ? [] : [localSpeech()])],
+    plugins: [vue(), tailwindcss(), localSourcePages(), ...(usesApi ? [] : [localSpeech(), localPronounce()])],
     resolve: {
       alias: {
         '@local-decks': path.resolve(import.meta.dirname, usesApi ? './src/lib/localDecks.stub.ts' : './src/lib/localDecks.ts'),
@@ -69,6 +69,41 @@ function localSpeech(): Plugin {
         } catch (e) {
           const err = e as { status?: number; message?: string }
           send(err.status ?? 503, JSON.stringify({ error: err.message ?? 'Polly unavailable' }))
+        }
+      })
+    },
+  }
+}
+
+/**
+ * Dev only, without sign-in: answers POST /api/pronounce/<deck> like the API Lambda, with the Azure key
+ * from the environment (AZURE_SPEECH_KEY, AZURE_SPEECH_REGION). Local decks aren't on the server, so the
+ * text shown in the app is the reference. Without a key it answers 503 and the app uses a stub.
+ */
+function localPronounce(): Plugin {
+  return {
+    name: 'local-pronounce',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/pronounce/', async (req, res) => {
+        const send = (status: number, body: unknown) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(body))
+        }
+        if (req.method !== 'POST') return send(405, { error: 'POST only' })
+        if (!process.env.AZURE_SPEECH_KEY || !process.env.AZURE_SPEECH_REGION) return send(503, { error: 'No Azure key in the environment' })
+        let raw = ''
+        for await (const chunk of req) raw += chunk
+        const pron = await import(pathToFileURL(path.resolve(import.meta.dirname, 'api/pronounce.mjs')).href)
+        try {
+          const body = JSON.parse(raw)
+          const wav = Buffer.from(String(body.audio ?? ''), 'base64')
+          pron.checkWav(wav)
+          send(200, await pron.assess(wav, pron.referenceText(undefined, body)))
+        } catch (e) {
+          const err = e as { status?: number; message?: string }
+          send(err.status ?? 500, { error: err.message ?? 'Scoring failed' })
         }
       })
     },

@@ -15,6 +15,8 @@
 //                                   card's word (vocabulary decks; see check.mjs)
 //   POST /api/speak                 { lang, parts, rate }: verb forms read by Amazon Polly as MP3, with
 //                                   hints so "address" (verb) and "read" (past) sound right (speak.mjs)
+//   POST /api/pronounce/{deck}      { audio (base64 WAV), cardId?, example?, text? }: the recording scored
+//                                   sound by sound by Azure Pronunciation Assessment (pronounce.mjs)
 //
 // The authorizer has already checked the token's signature, expiry, issuer and audience.
 // The email allowlist is checked again here as defence in depth (the user pool is shared).
@@ -26,6 +28,7 @@ import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { applyOps, emptyProgress, isProgress, mergeProgress } from './progress.mjs'
 import { CheckError, MAX_SENTENCE, checkSentence } from './check.mjs'
 import { SpeakError, buildSsml, synthesize } from './speak.mjs'
+import { LANGS, MAX_AUDIO_BYTES, PronounceError, assess, checkWav, referenceText } from './pronounce.mjs'
 
 const decks = JSON.parse(readFileSync(new URL('./decks.json', import.meta.url), 'utf8'))
 const decksGz = gzipSync(JSON.stringify(decks)).toString('base64')
@@ -56,9 +59,9 @@ const json = (statusCode, body, headers = {}) => ({
   body: typeof body === 'string' ? body : JSON.stringify(body),
 })
 
-function readBody(event) {
+function readBody(event, max = MAX_BYTES) {
   const raw = event.isBase64Encoded ? Buffer.from(event.body ?? '', 'base64').toString('utf8') : (event.body ?? '')
-  if (Buffer.byteLength(raw) > MAX_BYTES) return { error: json(413, { error: 'Request too large' }) }
+  if (Buffer.byteLength(raw) > max) return { error: json(413, { error: 'Request too large' }) }
   try {
     return { data: JSON.parse(raw) }
   } catch {
@@ -193,6 +196,28 @@ export const handler = async (event) => {
         return json(200, await checkSentence(card, sentence, decks.find((d) => d.meta.id === deck).meta.lang))
       } catch (e) {
         if (e instanceof CheckError) return json(e.status, { error: e.message })
+        throw e
+      }
+    }
+
+    case 'POST /api/pronounce/{deck}': {
+      const meta = decks.find((d) => d.meta.id === deck).meta
+      if (!LANGS.has(meta.lang)) return json(404, { error: 'Pronunciation scoring is only for English (US) decks' })
+      // Base64 makes the audio a third bigger, plus a little JSON around it.
+      const { data, error } = readBody(event, Math.ceil(MAX_AUDIO_BYTES * 1.4) + 4096)
+      if (error) return error
+      try {
+        let card
+        if (data?.cardId !== undefined) {
+          card = vocabCards.get(deck)?.get(data.cardId)
+          if (!card) return json(404, { error: 'Unknown card' })
+        }
+        const reference = referenceText(card, data)
+        const wav = Buffer.from(typeof data?.audio === 'string' ? data.audio : '', 'base64')
+        checkWav(wav)
+        return json(200, await assess(wav, reference, meta.lang))
+      } catch (e) {
+        if (e instanceof PronounceError) return json(e.status, { error: e.message })
         throw e
       }
     }

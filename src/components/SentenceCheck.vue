@@ -3,12 +3,24 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { Card } from '@/types'
 import { deck } from '@/lib/app'
 import { checkSentence, MAX_SENTENCE, type CheckResult } from '@/lib/check'
-import { joinTakes, MAX_LISTEN_MS, NOTHING_SAID_MS, SILENCE_MS, takeText } from '@/lib/dictation'
+import {
+  CONFIDENT,
+  hasTarget,
+  joinTakes,
+  MAX_LISTEN_MS,
+  NOTHING_SAID_MS,
+  pickAlternative,
+  SILENCE_MS,
+  takeText,
+  targetForms,
+  targetPhrases,
+  type Guess,
+} from '@/lib/dictation'
 import SpeakButton from './SpeakButton.vue'
 
 // "Try a sentence": a round 🎤 in the card's bottom-right corner. Tapping it slides a panel up over
 // the lower half of the card and starts listening; the sentence is checked as soon as you stop
-// talking. The panel also takes typing (Enter checks). The word itself is never shown here.
+// talking, or, when the recognizer wasn't sure what it heard, waits for you to fix it and tap Check. The panel also takes typing (Enter checks). The word itself is never shown here.
 // ✕, Esc or a tap anywhere outside the panel closes it.
 // Place it inside a `relative` wrapper around the card: the button and the panel position against it.
 const props = defineProps<{ card: Card }>()
@@ -27,6 +39,7 @@ watch(
   () => {
     close()
     sentence.value = ''
+    review.value = false
     result.value = null
     error.value = ''
   },
@@ -44,6 +57,7 @@ const french = computed(() => deck.value?.lang?.startsWith('fr'))
 const status = computed(() => {
   if (listening.value) return french.value ? 'J’écoute…' : 'Listening…'
   if (busy.value) return french.value ? 'Vérification…' : 'Checking…'
+  if (review.value) return french.value ? 'C’est bien ça ?' : 'Did I get that right?'
   return french.value ? 'Essaie une phrase' : 'Try a sentence'
 })
 
@@ -52,6 +66,7 @@ async function check() {
   if (!s || !deck.value || busy.value) return
   const cardId = props.card.id
   busy.value = true
+  review.value = false
   error.value = ''
   try {
     const r = await checkSentence(deck.value.id, cardId, s)
@@ -77,11 +92,16 @@ function onKey(e: KeyboardEvent) {
 /* Dictation with the browser's speech recognition (Chrome, Android), in the deck's language.
    It listens until you tap the 🎤 or stay quiet for SILENCE_MS. Chrome ends a take on its own after a
    pause or a few seconds, so a new take starts straight away and its text is added (lib/dictation.ts).
-   The sentence is checked when listening ends; a new session (tap the 🎤 again) replaces the text. */
+   When listening ends the sentence is checked straight away if Chrome was sure of every word and the
+   card's word is in it; otherwise it waits for you to fix it and tap Check. Each take asks for a few
+   guesses, keeps the one with the card's word, and where the browser supports it (`phrases`) is told
+   the word to expect. A new session (tap the 🎤 again) replaces the text. */
 type Recognition = {
   lang: string
   interimResults: boolean
   continuous: boolean
+  maxAlternatives: number
+  phrases?: unknown[]
   start(): void
   stop(): void
   abort(): void
@@ -90,12 +110,21 @@ type Recognition = {
   onerror: (e: any) => void
 }
 const Recognizer: (new () => Recognition) | undefined = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
+const Phrase: (new (phrase: string, boost?: number) => unknown) | undefined = (window as any).SpeechRecognitionPhrase
+/** Set once the recognizer refuses `phrases`, so later takes don't ask again. */
+let phrasesRefused = false
+const forms = computed(() => targetForms(props.card.front))
 const listening = ref(false)
+/** Listening ended unsure of the sentence: it waits for you to tap Check. */
+const review = ref(false)
 let rec: Recognition | null = null
 /** Why listening is ending: null while it should go on. */
 let stopReason: null | 'user' | 'silence' | 'cancel' | 'error' | 'limit' = null
 let before = ''
 let heard = false
+/** Whether the earlier takes had a final result, and whether any of it was a guess Chrome wasn't sure of. */
+let sureBefore = { final: false, doubt: false }
+let sure = { final: false, doubt: false }
 let startedAt = 0
 let silenceTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -111,9 +140,27 @@ function startTake() {
   take.lang = deck.value?.lang ?? 'en-US'
   take.interimResults = true
   take.continuous = true
+  take.maxAlternatives = 5
+  const phrases = targetPhrases(props.card.front)
+  if (Phrase && 'phrases' in take && !phrasesRefused && phrases.length) {
+    try {
+      take.phrases = phrases.map((p) => new Phrase(p, 3))
+    } catch {
+      phrasesRefused = true
+    }
+  }
   take.onresult = (e) => {
     if (rec !== take) return
-    const text = takeText(Array.from(e.results as ArrayLike<any>, (r) => r[0].transcript))
+    const picks = Array.from(e.results as ArrayLike<any>, (r) => ({
+      ...pickAlternative(Array.from(r as ArrayLike<Guess>), forms.value),
+      final: !!r.isFinal,
+    }))
+    const finals = picks.filter((p) => p.final)
+    sure = {
+      final: sureBefore.final || finals.length > 0,
+      doubt: sureBefore.doubt || finals.some((p) => p.swapped || !(p.guess.confidence >= CONFIDENT)),
+    }
+    const text = takeText(picks.map((p) => p.guess.transcript))
     if (!text) return
     heard = true
     sentence.value = joinTakes(before, text).slice(0, MAX_SENTENCE)
@@ -122,7 +169,9 @@ function startTake() {
   take.onerror = (e) => {
     if (rec !== take) return
     // No microphone or no permission: stop for good. "no-speech" and "network" just end the take.
-    if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e?.error)) {
+    // The word hint isn't supported by this recognizer: the take ends, and the next one goes without it.
+    if (e?.error === 'phrases-not-supported') phrasesRefused = true
+    else if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e?.error)) {
       error.value = french.value ? 'Le micro n’est pas disponible.' : 'The microphone is not available.'
       stopReason = 'error'
     }
@@ -130,6 +179,7 @@ function startTake() {
   take.onend = () => {
     if (rec !== take) return
     before = sentence.value
+    sureBefore = sure
     if (!stopReason && Date.now() - startedAt > MAX_LISTEN_MS) stopReason = 'limit'
     if (!stopReason) {
       // Chrome ended the take by itself: keep listening.
@@ -143,9 +193,19 @@ function startTake() {
     rec = null
     clearTimeout(silenceTimer)
     listening.value = false
-    if (heard && stopReason !== 'cancel' && stopReason !== 'error') check()
+    if (!heard || stopReason === 'cancel' || stopReason === 'error') return
+    if (sure.final && !sure.doubt && hasTarget(sentence.value, forms.value)) check()
+    else review.value = true
   }
-  take.start()
+  try {
+    take.start()
+  } catch (err) {
+    // A recognizer that rejects `phrases` may do it here instead of with an error event.
+    if (!take.phrases?.length || phrasesRefused) throw err
+    phrasesRefused = true
+    take.phrases = []
+    take.start()
+  }
 }
 
 function startListening() {
@@ -153,9 +213,12 @@ function startListening() {
   sentence.value = ''
   result.value = null
   error.value = ''
+  review.value = false
   stopReason = null
   before = ''
   heard = false
+  sureBefore = { final: false, doubt: false }
+  sure = sureBefore
   startedAt = Date.now()
   listening.value = true
   armSilence(NOTHING_SAID_MS)
@@ -274,6 +337,10 @@ defineExpose({ openToType, close, isOpen: () => open.value })
         {{ french ? 'Dis une phrase avec le mot. Touche le 🎤 quand tu as fini, ou fais une pause de quelques secondes.' : 'Say a sentence with the word. Tap the 🎤 when you’re done, or just pause for a few seconds.' }}
       </p>
 
+      <p v-if="review && !result && !error" class="text-[15px] leading-relaxed text-ink-2">
+        {{ french ? 'Je n’étais pas sûr de tout. Corrige les mots faux, puis touche ↑.' : 'I wasn’t sure of every word. Fix anything I got wrong, then tap ↑.' }}
+      </p>
+
       <p v-if="error" class="rounded-2xl bg-bad/10 px-4 py-3 text-[14px] text-bad-ink">{{ error }}</p>
 
       <div v-if="result" class="flex flex-col gap-2.5" :class="stale ? 'opacity-50' : ''" aria-live="polite">
@@ -334,8 +401,8 @@ defineExpose({ openToType, close, isOpen: () => open.value })
           class="btn-xl btn-icon shrink-0"
           :class="listening ? 'btn-bad animate-pulse' : 'btn-primary'"
           :aria-pressed="listening"
-          :aria-label="listening ? 'Stop and check' : 'Say it again'"
-          :title="listening ? 'Stop and check' : 'Say it again'"
+          :aria-label="listening ? 'Stop listening' : 'Say it again'"
+          :title="listening ? 'Stop listening' : 'Say it again'"
           :disabled="busy"
           @click="toggleListening"
         >

@@ -24,6 +24,9 @@ const lang = computed(() => deck.value?.lang ?? 'en-US')
 const examples = computed(() => props.card.examples ?? [])
 const notes = computed(() => props.card.notes ?? [])
 const hasDefinition = computed(() => !!props.card.definition)
+// The layout is the deck's, not the card's: in a deck with definitions (English), a card without one
+// (a sentence from My mistakes) still gets the Meaning | Examples tabs and the same notes.
+const tabbed = computed(() => hasDefinition.value || !!deck.value?.cards.some((c) => c.definition))
 type Tab = 'meaning' | 'examples'
 const tab = ref<Tab>('meaning')
 /** E: the examples, and back. */
@@ -46,12 +49,6 @@ const frontTranslation = computed(() =>
   props.direction === 'definition' && showsTranslation(props.card) ? props.card.translation : undefined,
 )
 
-const hintShown = ref(false)
-const hint = computed(() => {
-  const ex = props.card.examples?.[0]
-  return ex && props.direction !== 'word' ? gapped(ex, props.card.front) : null
-})
-
 function sayWord() {
   speak(props.card.front, lang.value, { voice: prefs.value.voice, rate: prefs.value.rate, word: true })
 }
@@ -65,7 +62,7 @@ watch(
 onMounted(() => {
   if (props.flipped && prefs.value.autoSpeak) sayWord()
 })
-defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(props.card.definition, lang.value, { voice: prefs.value.voice, rate: prefs.value.rate }), toggleHint: () => (hintShown.value = !hintShown.value), toggleExamples })
+defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(props.card.definition, lang.value, { voice: prefs.value.voice, rate: prefs.value.rate }), toggleExamples })
 </script>
 
 <template>
@@ -96,19 +93,6 @@ defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(prop
             <span v-if="card.ipa" class="font-mono text-[16px] text-ink-3">{{ card.ipa }}</span>
             <SpeakButton :text="card.front" word />
           </div>
-          <template v-if="hint">
-            <p v-if="hintShown" class="mt-3 max-w-prose rounded-2xl bg-surface-2 px-4 py-2.5 text-[17px] text-ink-2">{{ hint }}</p>
-            <button
-              v-else
-              class="btn-tinted btn-sm mt-3"
-              :tabindex="flipped ? -1 : 0"
-              @pointerdown.stop
-              @click.stop="hintShown = true"
-            >
-              <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 14.5h5M8.5 17h3M10 3a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9Z"/></svg>
-              Hint
-            </button>
-          </template>
         </div>
       </section>
 
@@ -161,7 +145,7 @@ defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(prop
 
         <div class="mt-5 flex flex-col gap-3 sm:mt-7 sm:gap-4 [@media(max-height:760px)]:mt-3 [@media(max-height:760px)]:gap-2">
           <!-- English: Meaning | Examples. -->
-          <div v-if="hasDefinition && examples.length" class="segmented" role="tablist" aria-label="More about the word">
+          <div v-if="tabbed && examples.length" class="segmented" role="tablist" aria-label="More about the word">
             <button
               v-for="t in [{ id: 'meaning', label: 'Meaning' }, { id: 'examples', label: `Examples · ${examples.length}` }] as const"
               :key="t.id"
@@ -177,7 +161,7 @@ defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(prop
             </button>
           </div>
 
-          <template v-if="tab === 'meaning' || !hasDefinition">
+          <template v-if="tab === 'meaning' || !tabbed">
             <div v-if="hasDefinition" class="flex items-start gap-3">
               <p class="flex-1 text-[18px] leading-relaxed sm:text-[19px] lg:text-[20px] [@media(max-height:760px)]:text-[17px] [@media(max-height:760px)]:leading-snug">{{ card.definition }}</p>
               <SpeakButton :text="card.definition!" />
@@ -185,16 +169,20 @@ defineExpose({ sayWord, sayDefinition: () => props.card.definition && speak(prop
             <ul
               v-if="notes.length"
               class="flex flex-col gap-1.5 text-[15px] leading-relaxed text-ink-2 lg:text-[16px] [@media(max-height:760px)]:gap-1 [@media(max-height:760px)]:text-[14px] [@media(max-height:760px)]:leading-snug"
-              :class="[hasDefinition ? 'border-t border-line pt-3 [@media(max-height:760px)]:pt-2' : 'rounded-2xl bg-surface-2 px-4 py-3', notes.length > 1 ? 'list-disc pl-4 marker:text-ink-3' : '']"
-              :aria-label="hasDefinition ? 'Notes' : 'Note'"
+              :class="[
+                tabbed ? 'border-t border-line pt-3 [@media(max-height:760px)]:pt-2' : 'rounded-2xl bg-surface-2 py-3 pr-4',
+                // Bullets hang left of the text: inside the grey box they need room, or they sit on its edge.
+                notes.length > 1 ? ['list-disc marker:text-ink-3', tabbed ? 'pl-4' : 'pl-9'] : tabbed ? '' : 'pl-4',
+              ]"
+              :aria-label="tabbed ? 'Notes' : 'Note'"
             >
               <li v-for="(n, i) in notes" :key="`n${i}`">{{ n }}</li>
             </ul>
           </template>
 
-          <!-- French (no definition): the note stays, the examples open below it. -->
+          <!-- French (no definitions): the note stays, the examples open below it. -->
           <button
-            v-if="!hasDefinition && examples.length"
+            v-if="!tabbed && examples.length"
             class="btn-tinted btn-sm self-center"
             :aria-expanded="tab === 'examples'"
             :tabindex="flipped ? 0 : -1"

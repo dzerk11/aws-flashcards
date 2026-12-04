@@ -116,7 +116,6 @@ function onKey(e: KeyboardEvent) {
   const k = e.key.toLowerCase()
   if (vocab.value && current.value) {
     if (k === 's') return e.shiftKey ? vocabCard.value?.sayDefinition() : vocabCard.value?.sayWord()
-    if (k === 'h' && !flipped.value) return vocabCard.value?.toggleHint()
     if (k === 'e' && flipped.value) return vocabCard.value?.toggleExamples()
     if (k === 'f' && flipped.value) return void (flagOpen.value = true)
     if (k === 'v' && flipped.value && cardVerbs.value.length) return void (verbOpen.value = true)
@@ -176,7 +175,6 @@ onBeforeUnmount(() => {
             <dt><span class="kbd">U</span></dt><dd>undo</dd>
             <template v-if="vocab">
               <dt><span class="kbd">S</span></dt><dd>say the word (<span class="kbd">⇧S</span> the definition)</dd>
-              <dt><span class="kbd">H</span></dt><dd>hint</dd>
               <dt><span class="kbd">E</span></dt><dd>examples</dd>
               <dt><span class="kbd">F</span></dt><dd>flag</dd>
               <dt><span class="kbd">V</span></dt><dd>verb forms</dd>

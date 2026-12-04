@@ -41,7 +41,7 @@ for (const ch of oldChapters) for (const c of ch.cards) existing[c.id] = c
 
 const { chapters, progress, topicTags, stats } = convert(dict, deckId, { days: meta.schedule.days, now: Date.now(), extras, existing })
 // Cards added by hand ("en-own-…") aren't in the export: keep them.
-const lost = keepOwnCards(chapters, oldChapters, CONFIGS[deckId].prefix)
+const lost = keepOwnCards(chapters, oldChapters, CONFIGS[deckId].prefix, CONFIGS[deckId].split)
 if (lost.length) throw new Error(`No chapter left for these hand-added cards: ${lost.map((c) => c.id).join(', ')}`)
 
 for (const f of chapterFiles) unlinkSync(join(deckDir, f))

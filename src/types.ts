@@ -204,6 +204,24 @@ export interface Progress {
   practice?: Record<string, PracticeState>
   /** Cards flagged for fixing (bad description, wrong translation…). They don't affect scheduling. */
   flags?: Record<string, FlagState>
+  /** Pronunciation scores per card (Say it). They don't affect scheduling. */
+  pron?: Record<string, PronState>
+  /** Running average score per sound, keyed by IPA ("θ", "æ"), across every scored recording. */
+  sounds?: Record<string, SoundState>
+}
+
+export interface PronState {
+  last: number
+  best: number
+  attempts: number
+  at: number
+}
+
+export interface SoundState {
+  /** Average accuracy (0–100) over about the last 20 times the sound came up. */
+  avg: number
+  n: number
+  at: number
 }
 
 export interface FlagState {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { route, go } from '@/lib/router'
-import { deck, devMode, errorMessage, init, pendingCount, status, syncNow, syncState, timeOffset } from '@/lib/app'
+import { deck, devMode, errorMessage, init, pendingCount, sayAvailable, status, syncNow, syncState, timeOffset } from '@/lib/app'
 import { authEnabled, login, logout, userEmail } from '@/lib/auth'
 import { HOUR, MINUTE } from '@/lib/scheduler'
 import HomeView from '@/views/HomeView.vue'
@@ -11,6 +11,7 @@ import PracticeView from '@/views/PracticeView.vue'
 import BrowseView from '@/views/BrowseView.vue'
 import VerbsView from '@/views/VerbsView.vue'
 import ConjugateView from '@/views/ConjugateView.vue'
+import SayView from '@/views/SayView.vue'
 import { hasVerbs } from '@/lib/verbDeck'
 import DeckMenu from '@/components/DeckMenu.vue'
 
@@ -149,13 +150,14 @@ onMounted(async () => {
       </div>
 
       <template v-else-if="deck">
-        <HomeView v-if="route === 'home' || verbsGone" />
+        <HomeView v-if="route === 'home' || verbsGone || (route === 'say' && !sayAvailable)" />
         <StudyView v-else-if="route === 'study'" :key="`srs-${deck.id}`" mode="srs" />
         <StudyView v-else-if="route === 'random'" :key="`random-${deck.id}`" mode="random" />
         <PracticeView v-else-if="route === 'practice'" :key="`practice-${deck.id}`" />
         <BrowseView v-else-if="route === 'browse'" :key="`browse-${deck.id}`" />
         <VerbsView v-else-if="route === 'verbs'" :key="`verbs-${deck.id}`" />
         <ConjugateView v-else-if="route === 'conjugate'" :key="`conjugate-${deck.id}`" />
+        <SayView v-else-if="route === 'say' && sayAvailable" :key="`say-${deck.id}`" />
         <StatsView v-else />
       </template>
     </main>

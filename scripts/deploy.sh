@@ -23,7 +23,8 @@ aws cloudformation deploy \
     CertificateArn="$CERTIFICATE_ARN" \
     UserPoolId="$USER_POOL_ID" \
     AllowedEmails="$ALLOWED_EMAILS" \
-    CheckModel="$CHECK_MODEL"
+    CheckModel="$CHECK_MODEL" \
+    SpeechRegion="${AZURE_SPEECH_REGION:-}"
 
 output() {
   aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
@@ -40,9 +41,9 @@ step "Uploading the API code with the decks"
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
 # One file: the handler with check.mjs, speak.mjs and their Bedrock and Polly clients bundled in (pinned,
-# so the Converse structured-output fields are known). The DynamoDB and S3 clients come with the runtime.
+# so the Converse structured-output fields are known). The DynamoDB, S3 and SSM clients come with the runtime.
 npx rolldown api/index.mjs --platform node --format esm --minify --no-codeSplitting --file "$BUILD/index.mjs" \
-  --external @aws-sdk/client-dynamodb,@aws-sdk/lib-dynamodb,@aws-sdk/client-s3 > /dev/null
+  --external @aws-sdk/client-dynamodb,@aws-sdk/lib-dynamodb,@aws-sdk/client-s3,@aws-sdk/client-ssm > /dev/null
 node scripts/build-decks.mjs "$BUILD/decks.json"
 (cd "$BUILD" && zip -q -r function.zip index.mjs decks.json)
 aws lambda update-function-code --function-name "$FUNCTION" --zip-file "fileb://$BUILD/function.zip" --query 'CodeSize' --output text

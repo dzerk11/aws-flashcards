@@ -21,6 +21,20 @@ export const CONFIGS = {
     definitions: true,
     // Part-of-speech hints in the Italian translation give a type tag (phrasal verb, idiom…).
     typeHints: true,
+    // Words that join things that aren't synonyms ("take / pass / fail an exam"), split by hand in the
+    // chapter files: the first card keeps the WordTheme id (and its progress), the others are "en-own-…".
+    // The import leaves these cards as they are instead of writing the joined word back.
+    split: [
+      'en-528e07d6', // all in all / on the whole / overall
+      'en-a998ce62', // possibly / if need be
+      'en-331c6325', // remember / forget to do vs doing
+      'en-67fb8301', // start / begin / continue [doing] or [to do]
+      'en-019bec41', // a board / the boardroom
+      'en-576bc21b', // take / pass / fail / flunk an exam
+      'en-b335cd6b', // love / hate [doing] or [to do]
+      'en-9153ec2a', // drive [something] up / down
+      'en-669e6520', // a freshman / sophomore / junior / senior
+    ],
   },
   french: {
     prefix: 'fr-',
@@ -199,6 +213,12 @@ export function convert(dict, deckId, { days, now, extras = {}, existing = {} })
 
   for (const w of dict.lword) {
     const id = cfg.prefix + w.uid.slice(0, 8)
+    if (cfg.split?.includes(id)) {
+      // Split by hand: keepOwnCards puts the chapter files' cards back; only the progress comes from here.
+      const state = stateFor(w, id, { days, now })
+      if (state) progress.cards[id] = state
+      continue
+    }
     const groupNames = cfg.chaptersFrom === 'tags' ? (tagsOf.get(w.id) ?? []) : (themesOf.get(w.id) ?? [])
     const chapter = groupNames.map((g) => cfg.chapters[g]).find((n) => n !== undefined)
     if (chapter === undefined) {
@@ -262,15 +282,16 @@ export function convert(dict, deckId, { days, now, extras = {}, existing = {} })
  */
 /**
  * Cards added by hand, not in WordTheme: their id starts with "<prefix>own-" (e.g. "en-own-flaky").
- * A re-import rewrites the chapter files from the export, so these are put back in their chapter.
+ * A re-import rewrites the chapter files from the export, so these are put back in their chapter, and so
+ * are the WordTheme words split by hand (`split`: the first piece keeps the WordTheme id).
  * @param chapters the converted chapters (changed in place)
  * @param oldChapters the chapter files as they were before the import
  * @returns the cards whose chapter no longer exists
  */
-export function keepOwnCards(chapters, oldChapters, prefix) {
+export function keepOwnCards(chapters, oldChapters, prefix, split = []) {
   const lost = []
   for (const old of oldChapters) {
-    for (const card of old.cards.filter((c) => c.id.startsWith(`${prefix}own-`))) {
+    for (const card of old.cards.filter((c) => c.id.startsWith(`${prefix}own-`) || split.includes(c.id))) {
       const ch = chapters.find((c) => c.chapter === old.chapter)
       if (ch) ch.cards.push(card)
       else lost.push(card)

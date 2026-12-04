@@ -100,3 +100,34 @@ test('merge keeps the newest flag per card', () => {
   assert.deepEqual(mergeProgress(a, b).flags, { c: { on: false, at: 30 }, d: { on: true, at: 5 } })
   assert.equal(mergeProgress(emptyProgress(), emptyProgress()).flags, undefined)
 })
+
+test('pron: last and best per card, running average per sound, free texts update sounds only', () => {
+  const ops = [
+    { kind: 'pron', opId: 'p1', cardId: 'c', score: 60, sounds: { θ: 20, æ: 80 }, at: 10 },
+    { kind: 'pron', opId: 'p2', cardId: 'c', score: 90, sounds: { θ: 60 }, at: 20 },
+    { kind: 'pron', opId: 'p3', score: 70, sounds: { θ: 40 }, at: 30 },
+    { kind: 'pron', opId: 'p2', cardId: 'c', score: 90, sounds: { θ: 60 }, at: 20 }, // resent: ignored
+    { kind: 'pron', opId: 'bad', cardId: 'c', score: 150, sounds: {}, at: 40 },
+  ]
+  const { progress, applied } = applyOps(emptyProgress(), [], ops)
+  assert.deepEqual(progress.pron, { c: { last: 90, best: 90, attempts: 2, at: 20 } })
+  assert.deepEqual(progress.sounds.θ, { avg: 40, n: 3, at: 30 })
+  assert.deepEqual(progress.sounds.æ, { avg: 80, n: 1, at: 10 })
+  assert.deepEqual(progress.days, {}) // recordings aren't answers
+  const reset = applyOps(progress, applied, [{ kind: 'reset', opId: 'r' }]).progress
+  assert.equal(reset.pron, undefined)
+  assert.equal(reset.sounds, undefined)
+})
+
+test('pron: a sound average follows recent attempts', () => {
+  const ops = Array.from({ length: 40 }, (_, i) => ({ kind: 'pron', opId: `p${i}`, score: 50, sounds: { æ: i < 20 ? 0 : 100 }, at: i }))
+  assert.ok(applyOps(emptyProgress(), [], ops).progress.sounds.æ.avg > 60)
+})
+
+test('merge keeps the pronunciation record with more attempts', () => {
+  const a = { ...emptyProgress(), pron: { c: { last: 50, best: 50, attempts: 1, at: 10 } }, sounds: { θ: { avg: 30, n: 4, at: 10 } } }
+  const b = { ...emptyProgress(), pron: { c: { last: 80, best: 80, attempts: 3, at: 5 } }, sounds: { θ: { avg: 50, n: 2, at: 20 } } }
+  assert.equal(mergeProgress(a, b).pron.c.attempts, 3)
+  assert.equal(mergeProgress(a, b).sounds.θ.n, 4)
+  assert.equal(mergeProgress(emptyProgress(), emptyProgress()).pron, undefined)
+})

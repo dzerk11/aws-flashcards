@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { cards, deck, filter, filtered, masteredStep, now, prefs, progress, tick } from '@/lib/app'
+import { cards, deck, filter, filtered, masteredStep, now, prefs, progress, sayAvailable, tick } from '@/lib/app'
 import type { Direction } from '@/types'
 import { counts, dayKey, filterCards, newCardPace, nextSrs, streak } from '@/lib/scheduler'
 import { go } from '@/lib/router'
@@ -112,6 +112,15 @@ const settingsSummary = computed(() => {
   return `${DIRECTION[prefs.value.direction]} first · ${prefs.value.autoSpeak ? 'speaks' : 'silent'}${rate === 'Normal' ? '' : ` · ${rate.toLowerCase()}`}`
 })
 
+/* Say it: the weakest sounds so far, or what it does. */
+const saySummary = computed(() => {
+  const weak = Object.entries(progress.value.sounds ?? {})
+    .filter(([, s]) => s.n >= 3)
+    .sort((a, b) => a[1].avg - b[1].avg)
+    .slice(0, 2)
+  return weak.length ? `Weakest: ${weak.map(([ipa, s]) => `/${ipa}/ ${Math.round(s.avg)}`).join(' · ')}` : 'Read aloud, scored sound by sound'
+})
+
 function resetFilters() {
   filter.topics.splice(0)
   filter.weakOnly = false
@@ -208,6 +217,23 @@ function resetFilters() {
               </span>
               <span class="shrink-0 font-medium whitespace-nowrap">Card and voice</span>
               <span class="min-w-0 flex-1 truncate text-right text-[15px] text-ink-2">{{ settingsSummary }}</span>
+              <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- Pronunciation (US English vocabulary) -->
+        <section v-if="sayAvailable" class="flex flex-col gap-2">
+          <h2 class="section-label flex h-7 items-center">Pronunciation</h2>
+          <div class="list-group">
+            <button class="list-row-btn" @click="go('say')">
+              <span class="row-icon bg-bad/12 text-bad-ink">
+                <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block font-medium">Say it</span>
+                <span class="block truncate text-[13px] text-ink-2">{{ saySummary }}</span>
+              </span>
               <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-ink-3" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>

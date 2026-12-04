@@ -24,6 +24,15 @@ Parameters:
     Type: String
     Default: global.moonshotai.kimi-k3.1
     Description: Amazon Bedrock model or inference profile for the sentence check (api/check.mjs)
+  SpeechRegion:
+    Type: String
+    Default: ''
+    Description: Azure region of the Speech resource for pronunciation scoring (api/pronounce.mjs), e.g. westeurope
+  SpeechKeyParameter:
+    Type: String
+    Default: /flashcards/azure-speech-key
+    AllowedPattern: '^/[\w./-]+$'
+    Description: SSM SecureString parameter holding the Azure Speech key (created by hand, never in this template)
 
 Resources:
   # ---------- Sign-in: a new app client in the existing user pool ----------
@@ -126,6 +135,15 @@ Resources:
               - Effect: Allow
                 Action: polly:SynthesizeSpeech
                 Resource: '*'
+        # The Azure Speech key for pronunciation scoring (api/pronounce.mjs). The default aws/ssm KMS key
+        # lets anyone in the account who may read the parameter decrypt it, so no KMS statement is needed.
+        - PolicyName: speech-key
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SpeechKeyParameter}'
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -150,6 +168,8 @@ Resources:
           SOURCE_BUCKET: !Ref SourceBucket
           ALLOWED_EMAILS: !Ref AllowedEmails
           CHECK_MODEL: !Ref CheckModel
+          AZURE_SPEECH_REGION: !Ref SpeechRegion
+          SPEECH_KEY_PARAM: !Ref SpeechKeyParameter
       # Placeholder: scripts/deploy.sh uploads the real code (api/index.mjs + the decks)
       Code:
         ZipFile: |
@@ -230,6 +250,15 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: POST /api/check/{deck}
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub 'integrations/${ApiIntegration}'
+
+  RoutePronounce:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /api/pronounce/{deck}
       AuthorizationType: JWT
       AuthorizerId: !Ref JwtAuthorizer
       Target: !Sub 'integrations/${ApiIntegration}'

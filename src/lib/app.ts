@@ -1,13 +1,15 @@
 import { computed, reactive, ref, watch } from 'vue'
 import type { CardState, Deck, Direction, Filter, Mode, Progress } from '@/types'
 import { dayKey, emptyProgress, record } from './scheduler'
-import { CloudStore, LocalStore, flagState, pendingCount, practiceAttempt, syncState, type ProgressStore } from './store'
+import { CloudStore, LocalStore, applyOpsLocally, flagState, pendingCount, practiceAttempt, syncState, type Op, type ProgressStore } from './store'
 
 export { pendingCount, syncState }
 import { authEnabled, initAuth } from './auth'
 import { AuthError } from './api'
 import { buildDeck } from './deck'
 import { loadDeckBundles } from './decks'
+import { pronounceAvailable } from './pronounce'
+import { recorderSupported } from './recorder'
 
 // In production the server is the only copy of the progress; locally (no sign-in) the browser is.
 const store: ProgressStore = authEnabled
@@ -28,6 +30,8 @@ export const decks = ref<Deck[]>([])
 export const deckId = ref<string>(readLocal(DECK_KEY) ?? '')
 export const deck = computed<Deck | undefined>(() => decks.value.find((d) => d.id === deckId.value) ?? decks.value[0])
 export const cards = computed(() => deck.value?.cards ?? [])
+/** Say it (pronunciation scoring) works on US English vocabulary decks, where the browser can record. */
+export const sayAvailable = computed(() => deck.value?.kind === 'vocab' && deck.value.lang === 'en-US' && pronounceAvailable && recorderSupported)
 /** From this step on a card of the current deck counts as mastered. */
 export const masteredStep = computed(() => deck.value?.schedule.masteredStep ?? 3)
 
@@ -93,6 +97,15 @@ export function setFlag(cardId: string, on: boolean, note?: string) {
   const flags = { ...(progress.value.flags ?? {}), [cardId]: flagState(on, at, note) }
   progress.value = { ...progress.value, flags }
   store.commit(d.id, progress.value, { kind: 'flag', opId: opId(), cardId, on, note, at })
+}
+
+/** Records one scored recording: the card's score (none for a free text) and each sound's score in it. */
+export function recordPronunciation(cardId: string | undefined, score: number, sounds: Record<string, number>) {
+  const d = deck.value
+  if (!d) return
+  const op: Op = { kind: 'pron', opId: opId(), ...(cardId ? { cardId } : {}), score, sounds, at: now() }
+  progress.value = applyOpsLocally(progress.value, [op])
+  store.commit(d.id, progress.value, op)
 }
 
 /** Clears the current deck's progress. */
