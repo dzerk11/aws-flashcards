@@ -9,6 +9,8 @@
 //   ltheme[] + listAssoWT[]  themes ({ id, l }) and which word is in which ({ t, w }).
 
 const DAY = 86_400_000
+/** Every card should have this many examples; a re-import keeps the ones added by hand up to here. */
+export const MIN_EXAMPLES = 3
 
 /** How each deck reads its export. */
 export const CONFIGS = {
@@ -237,6 +239,8 @@ export function convert(dict, deckId, { days, now, extras = {}, existing = {} })
 
     const extra = extras[id] ?? {}
     const prev = existing[id] ?? {}
+    // Examples added in the chapter files top WordTheme's up to MIN_EXAMPLES (WordTheme's come first).
+    for (const e of prev.examples ?? []) if (examples.length < MIN_EXAMPLES && !examples.includes(e)) examples.push(e)
     let tags
     const patterns = cfg.definitions ? patternTags(word, [definition, ...notes]) : []
     if (prev.tags) tags = [...new Set([...prev.tags, ...clean.tags, ...patterns])]

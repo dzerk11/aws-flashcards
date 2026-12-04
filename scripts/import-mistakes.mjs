@@ -29,7 +29,9 @@ const dataset = JSON.parse(readFileSync(file, 'utf8'))
 const files = readdirSync(deckDir).filter((f) => f.endsWith('.json') && f !== 'deck.json').sort()
 const chapters = files.map((f) => ({ file: f, ...JSON.parse(readFileSync(join(deckDir, f), 'utf8')) }))
 
-const { chapters: next, report } = convertMistakes(dataset, chapters)
+// Examples written for the deck, so every card has three (the file has one at most).
+const extraExamples = JSON.parse(readFileSync(join(import.meta.dirname, 'mistakes-examples.json'), 'utf8'))
+const { chapters: next, report } = convertMistakes(dataset, chapters, extraExamples)
 
 // Same layout as scripts/import-wordtheme.mjs: one card per line keeps diffs readable.
 const render = (ch) =>
@@ -48,4 +50,7 @@ console.log(`  New cards: ${report.total} (${Object.entries(report.added).map(([
 console.log(`  Folded into another mistake (${report.merged.length}): ${report.merged.join(', ')}`)
 console.log(`  Folded into a card the deck has (${report.integrated.length}):\n    ${report.integrated.join('\n    ')}`)
 if (report.moved.length) console.log(`  Moved up: ${report.moved.join('; ')}`)
+if (report.unusedExamples.length) console.warn(`  Examples for cards that aren't there any more (mistakes-examples.json): ${report.unusedExamples.join(', ')}`)
+const few = next.flatMap((c) => c.cards).filter((c) => c.tags?.includes('my-mistakes') && (c.examples?.length ?? 0) < 3)
+if (few.length) console.warn(`  Under 3 examples: ${few.map((c) => c.id).join(', ')}`)
 console.log('\nNext: npm run deck:check')

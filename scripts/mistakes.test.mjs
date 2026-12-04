@@ -160,3 +160,11 @@ test('a piece the deck already has is folded into that card', () => {
   assert.equal(made.examples, undefined)
   assert.deepEqual(out.find((c) => c.chapter === HIGH).cards.map((c) => c.front), ['take care of'])
 })
+
+test('examples written for the deck top the cards up, without repeats', () => {
+  const extra = { 'ff-001': ['Check the folder permissions.', 'Ask the admin for permissions.', 'Who changed the permissions?'], 'ff-999': ['Gone.'] }
+  const { chapters: out, report } = convertMistakes(file([ff]), chapters(), extra)
+  const [card] = out.find((c) => c.chapter === HIGH).cards
+  assert.deepEqual(card.examples, ['Check the folder permissions.', 'Ask the admin for permissions.', 'Who changed the permissions?'])
+  assert.deepEqual(report.unusedExamples, ['ff-999'])
+})

@@ -75,6 +75,8 @@ export interface DeckMeta {
    * Decks without definitions always show it, since it's the meaning.
    */
   showTranslation?: boolean
+  /** Every card needs at least this many examples (checked by `npm run deck:check`). */
+  minExamples?: number
   /** Up to 3 letters shown in the deck's icon (e.g. "EN"), on a colour of this hue (0–360). */
   badge?: string
   hue?: number

@@ -40,6 +40,7 @@ for (const dir of deckDirs) {
   if (meta.hue !== undefined && !(meta.hue >= 0 && meta.hue <= 360)) errors.push(`${dir}/deck.json: "hue" must be 0–360`)
   if (meta.showTranslation !== undefined && typeof meta.showTranslation !== 'boolean') errors.push(`${dir}/deck.json: "showTranslation" must be true or false`)
   if (meta.defaultDirection !== undefined && !DIRECTIONS.includes(meta.defaultDirection)) errors.push(`${dir}/deck.json: unknown "defaultDirection"`)
+  if (meta.minExamples !== undefined && !(Number.isInteger(meta.minExamples) && meta.minExamples > 0)) errors.push(`${dir}/deck.json: "minExamples" must be a positive whole number`)
   const sch = meta.schedule
   if (sch !== undefined) {
     const ok =
@@ -104,6 +105,7 @@ for (const dir of deckDirs) {
           if (c[k] !== undefined && (!Array.isArray(c[k]) || !c[k].every((x) => typeof x === 'string' && x.trim()))) errors.push(`${where}: "${k}" must be a list of texts`)
         }
         if (c.ipa && !/^\/.+\/$/.test(c.ipa)) errors.push(`${where}: "ipa" must be written between slashes`)
+        if (meta.minExamples && (c.examples?.length ?? 0) < meta.minExamples) errors.push(`${where}: needs at least ${meta.minExamples} examples (has ${c.examples?.length ?? 0})`)
       }
       for (const t of c.tags ?? []) {
         if (!TAGS.has(t)) errors.push(`${where}: unknown tag "${t}"`)

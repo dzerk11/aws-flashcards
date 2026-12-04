@@ -145,3 +145,10 @@ test('a word split by hand keeps its cards: the import writes only its progress'
     CONFIGS.english = saved
   }
 })
+
+test('examples added in the chapter files top the export up to three', () => {
+  const existing = { 'en-aaaaaaaa': { examples: ['I am fed up.', 'He got fed up.', 'We were fed up with it.', 'A fourth one.'] } }
+  const { chapters } = convert(dict, 'english', { days: DAYS, now: NOW, existing })
+  const card = chapters.flatMap((c) => c.cards).find((c) => c.id === 'en-aaaaaaaa')
+  assert.deepEqual(card.examples, ['He got fed up.', 'I am fed up.', 'We were fed up with it.'])
+})

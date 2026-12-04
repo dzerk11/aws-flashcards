@@ -239,7 +239,7 @@ export const isImported = (c) => c.id.startsWith(PREFIX) && DATASET_ID.test(c.id
  * Applies the dataset to the English chapter files ({ chapter, topic, cards }[]) and returns new chapter
  * objects plus a report. Running it again on its own output changes nothing.
  */
-export function convertMistakes(dataset, chapters) {
+export function convertMistakes(dataset, chapters, extraExamples = {}) {
   const mistakes = dataset.cards
   const byId = new Map()
   for (const m of mistakes) {
@@ -292,6 +292,20 @@ export function convertMistakes(dataset, chapters) {
     if (!into) continue
     absorb(cards.get(into), p.card)
     report.merged.push(`${p.key} → ${into}`)
+  }
+
+  // Examples written for the deck (scripts/mistakes-examples.json), so every card has three.
+  report.unusedExamples = []
+  for (const [key, list] of Object.entries(extraExamples)) {
+    const card = cards.get(key)
+    if (!card) {
+      report.unusedExamples.push(key)
+      continue
+    }
+    const examples = card.examples ?? []
+    const seen = new Set([norm(card.front), ...examples.map(norm)])
+    for (const e of list) if (!seen.has(norm(e))) (examples.push(e), seen.add(norm(e)))
+    if (examples.length) card.examples = examples
   }
 
   // 3. Nothing may still repeat: not another new card, nor a card the deck has.
